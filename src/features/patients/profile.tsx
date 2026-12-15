@@ -2,19 +2,25 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, FileText, Pencil } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  FileText,
+  Pencil,
+  CalendarPlus,
+} from "lucide-react";
+import { VisitList } from "@/features/scheduling/visits";
 import { Button } from "@/components/ui/button";
 import { PatientForm } from "./form";
 import { PatientAvatar } from "./avatar";
 import { ageOn, displayDate, genderLabels, type PatientProfile } from "./model";
 
 const emptyStates = {
-  Visits: "Appointments and consultation history will appear here.",
   Admissions: "No admissions recorded.",
   Billing: "No bills recorded.",
   Discharges: "No discharges recorded.",
 };
-type Section = "Overview" | keyof typeof emptyStates;
+type Section = "Overview" | "Visits" | keyof typeof emptyStates;
 type Props = { initial: PatientProfile; today: string; canWrite: boolean };
 function Details({
   title,
@@ -115,6 +121,14 @@ export function PatientRecord({ initial, today, canWrite }: Props) {
             Edit patient
           </Button>
         )}
+        {canWrite && (
+          <Button asChild>
+            <Link href={"/appointments/new?patientId=" + patient.id}>
+              <CalendarPlus size={16} />
+              Book appointment
+            </Link>
+          </Button>
+        )}
       </div>
       <div
         role="group"
@@ -153,6 +167,12 @@ export function PatientRecord({ initial, today, canWrite }: Props) {
             ]}
           />
         </div>
+      ) : section === "Visits" ? (
+        <VisitList
+          filters={{ patientId: patient.id }}
+          today={today}
+          canWrite={canWrite}
+        />
       ) : (
         <section className="grid justify-items-center gap-3 rounded-2xl border border-line px-5 py-14 text-center">
           <FileText size={24} className="text-slate" />

@@ -22,7 +22,7 @@ export default async function WorkspaceLayout({
         <div className="mx-auto flex min-h-18 max-w-[1344px] flex-wrap items-center justify-between gap-x-2 px-4 py-3 sm:gap-x-5 sm:px-8">
           <Brand />
           <WorkspaceNav />
-          <span className="ml-auto hidden text-sm text-slate lg:block">
+          <span className="ml-auto hidden text-sm text-slate xl:block">
             {actor.name} ·{" "}
             {
               { ADMIN: "Admin", RECEPTION: "Reception", DOCTOR: "Doctor" }[
@@ -30,7 +30,7 @@ export default async function WorkspaceLayout({
               ]
             }
           </span>
-          <form action={logout} className="ml-auto lg:ml-0">
+          <form action={logout} className="ml-auto xl:ml-0">
             <Button
               variant="outline"
               className="px-3 py-2 sm:px-5"

@@ -2,7 +2,7 @@
 
 A hospital information management demo built for a single fictional facility. Use demo records only. This application is for evaluation and has no clinical use.
 
-**Current milestone · M2** — Staff authentication, role-based access and patient records run locally. Scheduling, consultation, inpatient care, billing, discharge and deployment are tracked in the [module tickets](docs/tickets.md).
+**Current milestone · M3** — Staff authentication, patient records, doctor profiles and outpatient scheduling run locally. Consultation, inpatient care, billing, discharge and deployment are tracked in the [module tickets](docs/tickets.md).
 
 [Product specification](docs/spec.md) · [Design system](design.md) · [API and database plan](docs/contracts.md) · [Repository](https://github.com/ParampreetSingh23/HospitalInformationManagementSystem)
 
@@ -30,7 +30,7 @@ Fill in the ignored `.env` file before proceeding. Use separate random values fo
 | SEED_RECEPTION_PASSWORD | Password for `reception@hims.test` |
 | SEED_DOCTOR_PASSWORD | Password for `doctor@hims.test` |
 
-Use at least 12 characters and at most 72 bytes per demo password. Share the seeded passwords privately with reviewers. The seed creates three fictional staff accounts, one doctor profile and eight sample patients. Rerunning it updates the demo password hashes and preserves patient edits.
+Use at least 12 characters and at most 72 bytes per demo password. Share the seeded passwords privately with reviewers. The seed creates three fictional staff accounts, four doctor profiles, eight sample patients and a sample queue for the seed date. Rerunning it updates the demo password hashes and preserves existing patient edits and visits.
 
 ```sh
 npx prisma generate
@@ -46,9 +46,18 @@ Open [the local workspace](http://127.0.0.1:3180). Sign in with a role from the 
 1. Sign in as Reception or Admin. Open [Patients](http://127.0.0.1:3180/patients) and search by name, UHID or phone.
 2. Choose **Register patient**. Enter fictional demographics, address and emergency contact information. The saved profile displays a permanent UHID such as `H-100009`.
 3. Choose **Edit patient**, change the address and save. Reload and verify the new address and original UHID. Return to the directory and retrieve the patient by UHID.
-4. Sign in as Doctor. The patient list is empty until appointments or stays assign patients to the doctor. History sections display empty states until their respective modules are implemented.
+4. Sign in as Doctor. The list shows patients with a non-cancelled appointment assigned to Dr. Meera Rao. Other patients are inaccessible. The Visits tab shows appointment history. Other history sections display empty states until their respective modules are implemented.
 
 ![Patient directory with fictional records](docs/screenshots/patients.png)
+
+## Book and check in a patient
+
+1. As Admin, open [Doctors](http://127.0.0.1:3180/doctors) to manage profiles and weekly hours. Adding a profile does not provision login credentials. The seeded Doctor account belongs to Dr. Meera Rao.
+2. As Admin or Reception, select **Book appointment** on the patient profile. Select a department, doctor, future time and reason for the visit. Dr. Rao has all-day availability for demonstration. Each slot lasts 30 minutes.
+3. In [Appointments](http://127.0.0.1:3180/appointments), choose **Confirm**, then **Check in**. Check-in is available on the appointment date in India. The seeded queue includes a checked-in visit on the seed date for after-hours review.
+4. Try cancelling a different booked or confirmed visit. Its history remains in the patient profile, and a future slot becomes bookable again. Visit completion will be part of the consultation module.
+
+[Booking screenshot](docs/screenshots/booking.png) · [Queue screenshot](docs/screenshots/appointments.png)
 
 ## Verification
 
@@ -72,6 +81,11 @@ The Playwright suite starts the production build on port 3194. Use a seeded test
 | POST /api/patients | Admin and Reception registration |
 | GET /api/patients/{id} | Scoped demographic profile |
 | PATCH /api/patients/{id} | Admin and Reception edit, with optional If-Match for stale changes |
+| GET and POST /api/doctors | Scoped directory, Admin creation |
+| GET and PATCH /api/doctors/{id} | Scoped profile, Admin updates |
+| GET /api/doctors/{id}/slots?date=YYYY-MM-DD | Open slots on the specified IST date |
+| GET and POST /api/appointments | Scoped queue, Admin and Reception booking |
+| GET and PATCH /api/appointments/{id} | Scoped visit, Admin and Reception status changes |
 
 ## Architecture and deployment plan
 

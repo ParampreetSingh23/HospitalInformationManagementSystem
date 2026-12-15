@@ -1,3 +1,4 @@
+import { seedSchedule } from "./schedule-seed";
 import "dotenv/config";
 import bcrypt from "bcrypt";
 import { z } from "zod";
@@ -80,8 +81,11 @@ async function seed() {
         },
       });
     }
+    await seedSchedule(tx);
   });
-  console.log("Seeded three staff accounts and eight fictional patients.");
+  console.log(
+    "Seeded staff, fictional patients, doctors and example appointments.",
+  );
 }
 seed()
   .catch((error) => {

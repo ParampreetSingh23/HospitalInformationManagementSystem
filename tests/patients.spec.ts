@@ -1,5 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { signIn } from "./session";
 import { Client } from "pg";
 
 const marker = randomUUID();
@@ -12,18 +13,6 @@ const patient = {
   phone: "+1 (202) 555-0182",
   emergencyPhone: "2025550183",
 };
-async function signIn(page: Page, role: "ADMIN" | "RECEPTION" | "DOCTOR") {
-  await page.goto("/login");
-  await page.getByLabel("Work email").fill(role.toLowerCase() + "@hims.test");
-  await page
-    .locator("#password")
-    .fill(process.env["SEED_" + role + "_PASSWORD"]!);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Hospital workspace" }),
-  ).toBeVisible();
-  return { Origin: new URL(page.url()).origin };
-}
 test.afterAll(async () => {
   // Only rows tagged with this worker's random marker belong to this test.
   const client = new Client({ connectionString: process.env.DATABASE_URL });
@@ -201,7 +190,8 @@ test("Doctor cannot enumerate or edit unassigned records", async ({ page }) => {
     ).status(),
   ).toBe(403);
   await page.goto("/patients");
-  await expect(page.getByText("No assigned patients")).toBeVisible();
+  await expect(page.getByText("Dev Sharma")).toBeVisible();
+  await expect(page.getByText("Nisha Kapoor")).toHaveCount(0);
   await expect(
     page.getByRole("link", { name: "Register patient" }),
   ).toHaveCount(0);

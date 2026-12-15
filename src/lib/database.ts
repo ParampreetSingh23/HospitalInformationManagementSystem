@@ -6,6 +6,9 @@ export function createDatabase() {
   if (!connectionString) throw new Error("DATABASE_URL is required");
   const adapter = new PrismaPg({
     connectionString,
+    // The Prisma adapter sends UTC timestamps without offsets. Keep PostgreSQL
+    // sessions in UTC even on local servers configured with a regional zone.
+    options: "-c timezone=UTC",
     max: 5,
     connectionTimeoutMillis: 5000,
   });

@@ -17,9 +17,9 @@ Each module groups related tickets into one handoff. The developer runs the chec
 
 ## M3 • Doctors and scheduling
 
-- [ ] H08 — Add doctor directory, department, speciality, weekly availability and seeded demo slots. Validate inactive doctors and overlapping hours.
-- [ ] H09 — Book from the patient profile and display a date, doctor and status-filtered queue. Race two requests for one slot and verify one 409.
-- [ ] H10 — Add confirmation, check-in and cancellation. Test invalid transitions, cancelled slot reuse and assigned Doctor scope.
+- [x] H08 — Add doctor directory, department, speciality, weekly availability and seeded demo slots. Validate inactive doctors and overlapping hours.
+- [x] H09 — Book from the patient profile and display a date, doctor and status-filtered queue. Race two requests for one slot and verify one 409.
+- [x] H10 — Add confirmation, check-in and cancellation. Test invalid transitions, cancelled slot reuse and assigned Doctor scope.
 
 ## M4 • Consultation
 

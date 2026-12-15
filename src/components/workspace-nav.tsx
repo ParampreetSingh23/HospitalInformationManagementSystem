@@ -1,19 +1,26 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, UsersRound } from "lucide-react";
+import {
+  LayoutGrid,
+  UsersRound,
+  CalendarDays,
+  Stethoscope,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const entries = [
   { href: "/", label: "Workspace", icon: LayoutGrid },
   { href: "/patients", label: "Patients", icon: UsersRound },
+  { href: "/appointments", label: "Appointments", icon: CalendarDays },
+  { href: "/doctors", label: "Doctors", icon: Stethoscope },
 ];
 export function WorkspaceNav() {
   const path = usePathname();
   return (
     <nav
       aria-label="Main"
-      className="order-last mt-3 flex w-full gap-1 md:order-none md:mt-0 md:w-auto"
+      className="order-last mt-3 flex w-full flex-wrap gap-1 lg:order-none lg:mt-0 lg:w-auto"
     >
       {entries.map(({ href, label, icon: Icon }) => {
         const active = path === href || path.startsWith(href + "/");
@@ -23,7 +30,7 @@ export function WorkspaceNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium",
+              "flex min-h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium max-sm:w-[48%]",
               active ? "bg-ink text-white" : "text-slate hover:bg-surface",
             )}
           >

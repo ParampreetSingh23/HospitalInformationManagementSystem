@@ -98,4 +98,16 @@ Example body for `POST /api/patients` with fictional values follows.
 
 Allowed gender values are FEMALE, MALE, OTHER and UNDISCLOSED. Birth dates range from 1900 through today in India. Phone formatting is normalised to 7–15 digits with an optional leading plus. PostgreSQL generates a unique UHID for each new patient. The successful response contains `data` with the demographics, id, uhid, createdAt and updatedAt. Send a nonempty subset of the editable fields above to `PATCH /api/patients/{id}`. The UI sends the quoted updatedAt value in `If-Match`. A stale version returns 409 PATIENT_CHANGED. The API rejects edits to identifiers and other server-owned fields.
 
-Admin and Reception can read and update demographics. Doctor reads require an assignment. Before M3 all records are unassigned. A direct lookup outside the permitted scope returns 404. Doctor writes return 403. No clinical or financial information is included in M2 responses.
+Admin and Reception can read and update demographics. Doctor reads require an assignment. A non-cancelled visit links a patient to the assigned doctor. A direct lookup outside the permitted scope returns 404. Doctor writes return 403. No clinical or financial information is included in M2 responses.
+
+## Scheduling endpoints delivered in M3
+
+Use India time for the calendar date. Database sessions use UTC. Date-time responses are ISO instants. The authenticated Doctor can read their own profile, open slots, visits and assigned patients. Reception can read all doctor profiles and manage bookings. Admin can additionally create and edit doctor profiles.
+
+**Doctor hours.** Send name, department, speciality, optional active flag and an availability array to `POST /api/doctors`. Each interval has a weekday (Sunday 0 through Saturday 6), startMinute and endMinute (minutes from midnight, end exclusive). For example, `{"weekday":1,"startMinute":540,"endMinute":1020}` means Monday 09:00–17:00. Intervals must be aligned to 30 minutes and cannot overlap. PATCH accepts changed fields. An availability array replaces the entire weekly schedule. Existing bookings keep their department and time. Deactivation is blocked while a doctor has open visits.
+
+**Booking.** Get a patient id from the directory and an active doctor from `GET /api/doctors?department=General%20Medicine`. Choose an instant returned by `GET /api/doctors/{id}/slots?date=YYYY-MM-DD`. Submit it as startsAt to `POST /api/appointments` alongside patientId, doctorId, department and reason. The API rechecks the working hours and availability. Two simultaneous requests for one slot produce one 201 and one 409 SLOT_TAKEN. Only cancellation releases the unique slot.
+
+**Queue.** `GET /api/appointments` accepts date, doctorId, status, q (patient name or UHID), page and pageSize. The default date is today in India. Supplying patientId without a date returns that patient's visit history across dates. Results are paginated with 15 rows by default.
+
+**Status.** Send `{"status":"CONFIRMED"}` to `PATCH /api/appointments/{id}` for a booked visit, then CHECKED_IN on the visit date. CANCELLED is valid from BOOKED or CONFIRMED. Invalid transitions return 409. The API rejects direct changes to COMPLETED. Doctors cannot use PATCH.

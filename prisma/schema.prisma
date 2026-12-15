@@ -27,14 +27,16 @@ model User {
 }
 
 model Doctor {
-  id         String   @id @default(cuid())
-  name       String
-  department String
-  speciality String
-  active     Boolean  @default(true)
-  account    User?
-  createdAt  DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  id           String         @id @default(cuid())
+  name         String
+  department   String
+  speciality   String
+  active       Boolean        @default(true)
+  account      User?
+  availability Availability[]
+  appointments Appointment[]
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
 }
 
 enum Gender {
@@ -45,19 +47,57 @@ enum Gender {
 }
 
 model Patient {
-  id             String   @id @default(cuid())
-  uhid           String   @unique @default(dbgenerated("('H-'::text || nextval('patient_uhid_seq'::regclass))"))
-  fullName       String   @db.VarChar(120)
-  dateOfBirth    DateTime @db.Date
+  id             String        @id @default(cuid())
+  uhid           String        @unique @default(dbgenerated("('H-'::text || nextval('patient_uhid_seq'::regclass))"))
+  fullName       String        @db.VarChar(120)
+  dateOfBirth    DateTime      @db.Date
   gender         Gender
-  phone          String   @db.VarChar(16)
-  address        String   @db.VarChar(500)
-  emergencyName  String   @db.VarChar(120)
-  emergencyPhone String   @db.VarChar(16)
-  createdAt      DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+  phone          String        @db.VarChar(16)
+  address        String        @db.VarChar(500)
+  emergencyName  String        @db.VarChar(120)
+  emergencyPhone String        @db.VarChar(16)
+  appointments   Appointment[]
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
 
   @@index([fullName])
   @@index([phone])
   @@index([createdAt, id])
+}
+
+model Availability {
+  id          String @id @default(cuid())
+  doctorId    String
+  doctor      Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+
+  @@unique([doctorId, weekday, startMinute])
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+}
+
+model Appointment {
+  id         String            @id @default(cuid())
+  patientId  String
+  patient    Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId   String
+  doctor     Doctor            @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  department String            @db.VarChar(100)
+  startsAt   DateTime          @db.Timestamptz(3)
+  reason     String            @db.VarChar(500)
+  status     AppointmentStatus @default(BOOKED)
+  createdAt  DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@index([patientId, startsAt])
+  @@index([startsAt, status])
+  @@index([doctorId, startsAt])
 }

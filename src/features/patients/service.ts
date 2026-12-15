@@ -6,8 +6,13 @@ import { patientQuery, type PatientProfile, type PatientList } from "./model";
 
 export const patientWriters = ["ADMIN", "RECEPTION"] as const;
 function patientScope(actor: Actor): Prisma.PatientWhereInput {
-  // No doctor assignments exist until the scheduling module.
-  return actor.role === "DOCTOR" ? { id: { in: [] } } : {};
+  return actor.role === "DOCTOR"
+    ? {
+        appointments: {
+          some: { doctorId: actor.doctorId!, status: { not: "CANCELLED" } },
+        },
+      }
+    : {};
 }
 
 const rowFields = {
