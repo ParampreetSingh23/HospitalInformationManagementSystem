@@ -8,9 +8,28 @@ export const patientWriters = ["ADMIN", "RECEPTION"] as const;
 function patientScope(actor: Actor): Prisma.PatientWhereInput {
   return actor.role === "DOCTOR"
     ? {
-        appointments: {
-          some: { doctorId: actor.doctorId!, status: { not: "CANCELLED" } },
-        },
+        AND: [
+          {
+            OR: [
+              {
+                appointments: {
+                  some: {
+                    doctorId: actor.doctorId!,
+                    status: { not: "CANCELLED" },
+                  },
+                },
+              },
+              {
+                admissions: {
+                  some: {
+                    doctorId: actor.doctorId!,
+                    status: { not: "DISCHARGED" },
+                  },
+                },
+              },
+            ],
+          },
+        ],
       }
     : {};
 }

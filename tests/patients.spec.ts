@@ -31,7 +31,7 @@ test("Reception registers, updates and retrieves a patient on a phone", async ({
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await signIn(page, "RECEPTION");
-  await page.getByRole("link", { name: "Patients" }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("link", { name: "Register patient" }).click();
   await page.getByRole("button", { name: "Register patient" }).click();
   await expect(page.getByText("Enter an address.")).toBeVisible();
@@ -57,12 +57,18 @@ test("Reception registers, updates and retrieves a patient on a phone", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: "Billing" }).click();
   await expect(page.getByText("No bills recorded.")).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "Patients" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Patients", exact: true })
+    .click();
   await page.getByLabel("Search patients").fill(uhid);
   await expect(page.getByText("1 patient", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: /Sam Updated/ }).click();
   await expect(page.getByText("UHID " + uhid, { exact: true })).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "Patients" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Patients", exact: true })
+    .click();
   await expect(page.getByLabel("Search patients")).toHaveValue(uhid);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),

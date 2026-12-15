@@ -9,6 +9,7 @@ import {
   Pencil,
   CalendarPlus,
 } from "lucide-react";
+import { StayList } from "@/features/admissions/list";
 import { VisitList } from "@/features/scheduling/visits";
 import { Button } from "@/components/ui/button";
 import { PatientForm } from "./form";
@@ -16,11 +17,10 @@ import { PatientAvatar } from "./avatar";
 import { ageOn, displayDate, genderLabels, type PatientProfile } from "./model";
 
 const emptyStates = {
-  Admissions: "No admissions recorded.",
   Billing: "No bills recorded.",
   Discharges: "No discharges recorded.",
 };
-type Section = "Overview" | "Visits" | keyof typeof emptyStates;
+type Section = "Overview" | "Visits" | "Admissions" | keyof typeof emptyStates;
 type Props = {
   initial: PatientProfile;
   today: string;
@@ -58,7 +58,11 @@ export function PatientRecord({
   const [patient, setPatient] = useState(initial);
   const [editing, setEditing] = useState(false);
   const [section, setSection] = useState<Section>(
-    search.get("section") === "visits" ? "Visits" : "Overview",
+    search.get("section") === "admissions"
+      ? "Admissions"
+      : search.get("section") === "visits"
+        ? "Visits"
+        : "Overview",
   );
   const [notice, setNotice] = useState(
     search.get("registered") === "1" && canWrite
@@ -187,6 +191,8 @@ export function PatientRecord({
           today={today}
           canWrite={canWrite}
         />
+      ) : section === "Admissions" ? (
+        <StayList patientId={patient.id} canWrite={canWrite} />
       ) : (
         <section className="grid justify-items-center gap-3 rounded-2xl border border-line px-5 py-14 text-center">
           <FileText size={24} className="text-slate" />

@@ -15,6 +15,7 @@ export default async function ConsultationPage({
       key={context.visit.id}
       visit={context.visit}
       initial={context.record}
+      canAdmit={actor.role === "ADMIN"}
     />
   );
 }

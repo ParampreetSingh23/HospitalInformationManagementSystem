@@ -1,4 +1,5 @@
 import { seedSchedule } from "./schedule-seed";
+import { seedInpatients } from "./inpatient-seed";
 import "dotenv/config";
 import bcrypt from "bcrypt";
 import { z } from "zod";
@@ -37,54 +38,58 @@ async function seed() {
       return bcrypt.hash(password.data, 12);
     }),
   );
-  await db.$transaction(async (tx) => {
-    const profile = await tx.doctor.upsert({
-      where: { id: "demo-general-medicine" },
-      create: {
-        id: "demo-general-medicine",
-        name: accounts[2].name,
-        department: "General Medicine",
-        speciality: "Internal Medicine",
-      },
-      update: {},
-    });
-    for (const [index, account] of accounts.entries()) {
-      const passwordHash = hashes[index];
-      await tx.user.upsert({
-        where: { email: account.email },
+  await db.$transaction(
+    async (tx) => {
+      const profile = await tx.doctor.upsert({
+        where: { id: "demo-general-medicine" },
         create: {
-          ...account,
-          passwordHash,
-          doctorId: account.role === "DOCTOR" ? profile.id : null,
+          id: "demo-general-medicine",
+          name: accounts[2].name,
+          department: "General Medicine",
+          speciality: "Internal Medicine",
         },
-        update: { passwordHash },
-      });
-    }
-    for (const [
-      i,
-      [fullName, dob, gender, emergencyName],
-    ] of patients.entries()) {
-      const id = "demo-patient-" + (i + 1);
-      await tx.patient.upsert({
-        where: { id },
         update: {},
-        create: {
-          id,
-          fullName,
-          dateOfBirth: new Date(dob),
-          gender,
-          emergencyName,
-          phone: "+1202555010" + i,
-          emergencyPhone: "+1202555011" + i,
-          address: i + 10 + " Garden Lane, Demo Heights, Sample City",
-          createdAt: new Date(Date.now() - (i + 1) * 86400000),
-        },
       });
-    }
-    await seedSchedule(tx);
-  });
+      for (const [index, account] of accounts.entries()) {
+        const passwordHash = hashes[index];
+        await tx.user.upsert({
+          where: { email: account.email },
+          create: {
+            ...account,
+            passwordHash,
+            doctorId: account.role === "DOCTOR" ? profile.id : null,
+          },
+          update: { passwordHash },
+        });
+      }
+      for (const [
+        i,
+        [fullName, dob, gender, emergencyName],
+      ] of patients.entries()) {
+        const id = "demo-patient-" + (i + 1);
+        await tx.patient.upsert({
+          where: { id },
+          update: {},
+          create: {
+            id,
+            fullName,
+            dateOfBirth: new Date(dob),
+            gender,
+            emergencyName,
+            phone: "+1202555010" + i,
+            emergencyPhone: "+1202555011" + i,
+            address: i + 10 + " Garden Lane, Demo Heights, Sample City",
+            createdAt: new Date(Date.now() - (i + 1) * 86400000),
+          },
+        });
+      }
+      await seedSchedule(tx);
+      await seedInpatients(tx);
+    },
+    { timeout: 30000 },
+  );
   console.log(
-    "Seeded staff, fictional patients, doctors, appointments and a completed consultation.",
+    "Seeded staff, fictional patients, doctors, appointments, a consultation and inpatient stays.",
   );
 }
 seed()

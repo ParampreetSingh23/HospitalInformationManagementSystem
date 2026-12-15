@@ -140,3 +140,21 @@ A successful POST returns 201 with the persisted consultation. A conditional upd
 **GET** returns 200 and the saved clinical fields, ordered prescription, record ID, appointmentId, completedAt and recordedBy.name. Missing or inaccessible consultations return 404. There is no edit or delete operation for completed records.
 
 The separate appointment detail endpoint returns a limited `admissionSource` object for Admin and Reception on a completed visit. It contains consultationId, patientId, doctorId and department. The admission module can use those identifiers without exposing clinical notes or prescriptions.
+
+## M5 · Inpatients and bed inventory
+
+Admin and Reception read wards and beds. Only Admin can create a ward with rooms, add a bed or update a bed’s operational state. Room numbers are unique within a ward, bed numbers within a room. Both are trimmed and stored in uppercase. The bed list includes the current admission ID and number for occupied beds.
+
+| Request | Fields |
+| --- | --- |
+| POST /api/wards | name and rooms, an array of 1–50 unique room numbers |
+| POST /api/beds | roomId, number and type |
+| PATCH /api/beds/{id} | status of AVAILABLE, CLEANING or MAINTENANCE |
+| GET /api/admissions | q for patient name or UHID, patientId, wardId, status, page and pageSize. Default status is CURRENT, or ALL with patientId. Also accepts ADMITTED, DISCHARGE_PENDING and DISCHARGED |
+| POST /api/admissions | patientId, doctorId, department, bedId, admittedAt with time zone offset, reason and optional consultationId |
+
+Admin and Reception can admit a patient. The selected doctor must be active in the submitted department. A linked consultation must belong to this patient, be complete and unused, and precede admission at minute precision. Direct admission omits consultationId. The form uses India time. The server rejects future times and dates before birth.
+
+A successful request returns 201, the stay, occupied bed and empty bill in data, and the resource path in Location. A current admission for this patient, an unavailable bed or a concurrent allocation returns 409. A successful bed claim followed by a failed insert rolls back. The SQL migration includes partial unique indexes for current stays. Use the migrations when setting up a fresh database.
+
+Doctor access is scoped to assigned stays. The stay detail endpoint omits the bill for Doctor and returns 404 outside that scope. A current assignment also grants access to that patient’s demographic profile. Admission never grants Reception access to clinical notes.

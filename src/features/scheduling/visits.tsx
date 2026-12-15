@@ -251,6 +251,12 @@ export function VisitList({
                               : "View consultation"}
                           </Link>
                         </Button>
+                      ) : canWrite && v.status === "COMPLETED" ? (
+                        <Button asChild variant="outline">
+                          <Link href={"/admissions/new?appointmentId=" + v.id}>
+                            Admit patient
+                          </Link>
+                        </Button>
                       ) : (
                         !actions.length &&
                         !isHistory && (

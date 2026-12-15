@@ -28,9 +28,9 @@ Each module groups related tickets into one handoff. The developer runs the chec
 
 ## M5 • Inpatients and beds
 
-- [ ] H13 — Seed wards, rooms and beds. Implement status filters and operational changes with an occupied-bed guard.
-- [ ] H14 — Claim a bed, create the stay and open its bill together. Test concurrent claims, duplicate stays and rollback.
-- [ ] H15 — Show current inpatients, bed details and profile history. Verify status updates after refresh.
+- [x] H13 — Seed wards, rooms and beds. Implement status filters and operational changes with an occupied-bed guard.
+- [x] H14 — Claim a bed, create the stay and open its bill together. Test concurrent claims, duplicate stays and rollback.
+- [x] H15 — Show current inpatients, bed details and profile history. Verify status updates after refresh.
 
 ## M6 • Billing and payments
 

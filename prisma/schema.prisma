@@ -36,6 +36,7 @@ model Doctor {
   account      User?
   availability Availability[]
   appointments Appointment[]
+  admissions   Admission[]
   createdAt    DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
 }
@@ -58,6 +59,7 @@ model Patient {
   emergencyName  String        @db.VarChar(120)
   emergencyPhone String        @db.VarChar(16)
   appointments   Appointment[]
+  admissions     Admission[]
   createdAt      DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
 
@@ -115,7 +117,82 @@ model Consultation {
   notes         String             @db.VarChar(4000)
   advice        String             @db.VarChar(2000)
   prescription  PrescriptionItem[]
+  admission     Admission?
   completedAt   DateTime           @default(now()) @db.Timestamptz(3)
+}
+
+enum BedStatus {
+  AVAILABLE
+  OCCUPIED
+  CLEANING
+  MAINTENANCE
+}
+
+enum AdmissionStatus {
+  ADMITTED
+  DISCHARGE_PENDING
+  DISCHARGED
+}
+
+model Ward {
+  id    String @id @default(cuid())
+  name  String @unique @db.VarChar(80)
+  rooms Room[]
+}
+
+model Room {
+  id     String @id @default(cuid())
+  wardId String
+  ward   Ward   @relation(fields: [wardId], references: [id], onDelete: Restrict)
+  number String @db.VarChar(24)
+  beds   Bed[]
+
+  @@unique([wardId, number])
+}
+
+model Bed {
+  id         String      @id @default(cuid())
+  roomId     String
+  room       Room        @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  number     String      @db.VarChar(24)
+  type       String      @db.VarChar(60)
+  status     BedStatus   @default(AVAILABLE)
+  admissions Admission[]
+
+  @@unique([roomId, number])
+  @@index([status])
+}
+
+model Admission {
+  id             String          @id @default(cuid())
+  number         Int             @unique @default(autoincrement())
+  patientId      String
+  patient        Patient         @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId       String
+  doctor         Doctor          @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  consultationId String?         @unique
+  consultation   Consultation?   @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  bedId          String
+  bed            Bed             @relation(fields: [bedId], references: [id], onDelete: Restrict)
+  admittedAt     DateTime        @db.Timestamptz(3)
+  department     String          @db.VarChar(100)
+  reason         String          @db.VarChar(500)
+  status         AdmissionStatus @default(ADMITTED)
+  bill           Bill?
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([doctorId, status])
+  @@index([patientId, admittedAt])
+  @@index([status, admittedAt])
+}
+
+model Bill {
+  id          String    @id @default(cuid())
+  number      Int       @unique @default(autoincrement())
+  admissionId String    @unique
+  admission   Admission @relation(fields: [admissionId], references: [id], onDelete: Restrict)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  closedAt    DateTime? @db.Timestamptz(3)
 }
 
 model PrescriptionItem {

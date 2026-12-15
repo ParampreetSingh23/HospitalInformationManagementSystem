@@ -24,6 +24,18 @@ export const PATCH = privateRoute<{ id: string }>(
       if (!found.length) return missingDoctor();
       if (
         input.active === false &&
+        (await tx.admission.findFirst({
+          where: { doctorId: id, status: { not: "DISCHARGED" } },
+          select: { id: true },
+        }))
+      )
+        return failure(
+          409,
+          "ACTIVE_ADMISSION",
+          "This doctor has current inpatients.",
+        );
+      if (
+        input.active === false &&
         (await tx.appointment.findFirst({
           where: {
             doctorId: id,

@@ -2,7 +2,7 @@
 
 A hospital information management demo built for a single fictional facility. Use demo records only. This application is for evaluation and has no clinical use.
 
-**Current milestone · M4** — The local workflow covers authentication, registration, doctor profiles, booking, check-in and completed consultations. Inpatient care, billing, discharge and deployment are tracked in the [module tickets](docs/tickets.md).
+**Current milestone · M5** — The local workflow covers authentication, registration, doctor profiles, booking, check-in, completed consultations, admissions and bed allocation. Itemised billing, discharge and deployment are tracked in the [module tickets](docs/tickets.md).
 
 [Product specification](docs/spec.md) · [Design system](design.md) · [API and database plan](docs/contracts.md) · [Repository](https://github.com/ParampreetSingh23/HospitalInformationManagementSystem)
 
@@ -30,7 +30,7 @@ Fill in the ignored `.env` file before proceeding. Use separate random values fo
 | SEED_RECEPTION_PASSWORD | Password for `reception@hims.test` |
 | SEED_DOCTOR_PASSWORD | Password for `doctor@hims.test` |
 
-Use at least 12 characters and at most 72 bytes per demo password. Share the seeded passwords privately with reviewers. The seed creates three fictional staff accounts, four doctor profiles, eight sample patients and a sample queue for the seed date. Rerunning it updates the demo password hashes and preserves existing patient edits and visits.
+Use at least 12 characters and at most 72 bytes per demo password. Share the seeded passwords privately with reviewers. The seed creates three fictional staff accounts, four doctor profiles, eight sample patients, a sample queue for the seed date, three wards, 15 beds and two example stays. Rerunning it updates the demo password hashes and preserves existing patient edits, visits, stays and bed status changes.
 
 ```sh
 npx prisma generate
@@ -46,7 +46,7 @@ Open [the local workspace](http://127.0.0.1:3180). Sign in with a role from the 
 1. Sign in as Reception or Admin. Open [Patients](http://127.0.0.1:3180/patients) and search by name, UHID or phone.
 2. Choose **Register patient**. Enter fictional demographics, address and emergency contact information. The saved profile displays a permanent UHID such as `H-100009`.
 3. Choose **Edit patient**, change the address and save. Reload and verify the new address and original UHID. Return to the directory and retrieve the patient by UHID.
-4. Sign in as Doctor. The list shows patients with a non-cancelled appointment assigned to Dr. Meera Rao. Other patients are inaccessible. The Visits tab shows appointment history. Other history sections display empty states until their respective modules are implemented.
+4. Sign in as Doctor. The list shows patients with a non-cancelled appointment or a current admission assigned to Dr. Meera Rao. Other patients are inaccessible. The Visits and Admissions tabs show the assigned history.
 
 ![Patient directory with fictional records](docs/screenshots/patients.png)
 
@@ -68,6 +68,16 @@ Open [the local workspace](http://127.0.0.1:3180). Sign in with a role from the 
 
 [Consultation form](docs/screenshots/consultation.png) · [Completed summary](docs/screenshots/consultation-summary.png)
 
+## Admit a patient and allocate a bed
+
+1. As Admin, select **Admit patient** on a completed consultation. Reception can start from a completed appointment. The form carries over the patient and attending doctor. For direct admission, start from [Inpatients](http://127.0.0.1:3180/admissions) or a patient’s **Admissions** tab.
+2. Verify the attending doctor, department and admission time in India. Enter a fictional reason. Select a ward and available bed, then confirm. If another user claimed it first, choose another bed without retyping the reason.
+3. Reload the stay. Verify its IP number, occupied bed and open bill number. Find the same record in **Patient history**. Each admission opens an empty bill. Adding charges and recording payments are planned for M6.
+4. Open the [bed board](http://127.0.0.1:3180/admissions/beds). Filter by ward or bed status. Admin can create a ward with rooms, add beds and mark unoccupied beds as Available, Cleaning or Maintenance. An occupied bed stays reserved until discharge.
+5. Sign in as Doctor to see assigned stays. The bed board, admission form and billing details are restricted to Admin and Reception.
+
+[Inpatient list](docs/screenshots/inpatients.png) · [Bed selection](docs/screenshots/bed-selection.png) · [Mobile stay details](docs/screenshots/stay-mobile.png)
+
 ## Verification
 
 ```sh
@@ -78,7 +88,7 @@ npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
-The Playwright suite starts the production build on port 3194. Use a seeded test database with matching local passwords. To isolate the tests, export `DATABASE_URL` and `DIRECT_URL` for a separate database in your test shell and run `npm run db:deploy` and `npm run db:seed` there before testing. Tests create temporary patients and remove only rows tagged with their unique test marker. PostgreSQL sequences may contain gaps. Coverage includes authentication, mobile registration, edits after refresh, four simultaneous registrations, search, pagination, stale edits and HTTP permissions.
+The Playwright suite starts the production build on port 3194. Use a seeded test database with matching local passwords. To isolate the tests, export `DATABASE_URL` and `DIRECT_URL` for a separate database in your test shell and run `npm run db:deploy` and `npm run db:seed` there before testing. Tests create temporary patients and remove only rows tagged with their unique test marker. PostgreSQL sequences may contain gaps. Coverage includes authentication, mobile registration, edits after refresh, four simultaneous registrations, search, pagination, stale edits, HTTP permissions, appointment collisions, consultation completion, concurrent bed allocation and rollback after a failed admission.
 
 | Available endpoint | Access |
 | --- | --- |
@@ -96,6 +106,11 @@ The Playwright suite starts the production build on port 3194. Use a seeded test
 | GET and POST /api/appointments | Scoped queue, Admin and Reception booking |
 | GET and PATCH /api/appointments/{id} | Scoped visit, Admin and Reception status changes |
 | GET and POST /api/appointments/{id}/consultation | Read a completed summary or complete a checked-in visit as Admin or assigned Doctor |
+| GET and POST /api/wards | Admin and Reception list wards with rooms. Admin creates wards |
+| GET and POST /api/beds | Admin and Reception filter by wardId and status. Admin adds beds |
+| PATCH /api/beds/{id} | Admin updates availability, cleaning or maintenance for an unoccupied bed |
+| GET and POST /api/admissions | Scoped inpatient search. Admin and Reception admit and reserve a bed |
+| GET /api/admissions/{id} | Scoped stay. Doctor responses omit the bill |
 
 ## Architecture and deployment plan
 

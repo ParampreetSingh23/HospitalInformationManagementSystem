@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BedDouble,
   LayoutGrid,
   UsersRound,
   CalendarDays,
@@ -13,6 +14,7 @@ const entries = [
   { href: "/", label: "Workspace", icon: LayoutGrid },
   { href: "/patients", label: "Patients", icon: UsersRound },
   { href: "/appointments", label: "Appointments", icon: CalendarDays },
+  { href: "/admissions", label: "Inpatients", icon: BedDouble },
   { href: "/doctors", label: "Doctors", icon: Stethoscope },
 ];
 export function WorkspaceNav() {
@@ -20,7 +22,7 @@ export function WorkspaceNav() {
   return (
     <nav
       aria-label="Main"
-      className="order-last mt-3 flex w-full flex-wrap gap-1 lg:order-none lg:mt-0 lg:w-auto"
+      className="order-last mt-3 flex w-full flex-wrap gap-1 xl:order-none xl:mt-0 xl:w-auto"
     >
       {entries.map(({ href, label, icon: Icon }) => {
         const active = path === href || path.startsWith(href + "/");

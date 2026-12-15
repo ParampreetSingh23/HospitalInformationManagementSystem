@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardCheck, UserRound } from "lucide-react";
+import { ArrowLeft, BedDouble, ClipboardCheck, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PatientAvatar } from "@/features/patients/avatar";
 import { displayDate } from "@/features/patients/model";
@@ -16,8 +16,12 @@ import {
 } from "./model";
 import { ConsultationForm } from "./form";
 
-type Props = { visit: Visit; initial: ConsultationRecord | null };
-export function Consultation({ visit, initial }: Props) {
+type Props = {
+  canAdmit: boolean;
+  visit: Visit;
+  initial: ConsultationRecord | null;
+};
+export function Consultation({ visit, initial, canAdmit }: Props) {
   const [record, setRecord] = useState(initial);
   const cache = useQueryClient();
   const { patient, doctor } = visit;
@@ -77,7 +81,15 @@ export function Consultation({ visit, initial }: Props) {
               <dd className="whitespace-pre-wrap">{visit.reason}</dd>
             </div>
           </dl>
-          <div className="border-t border-line p-4">
+          <div className="grid gap-2 border-t border-line p-4">
+            {record && canAdmit && (
+              <Button asChild className="w-full">
+                <Link href={"/admissions/new?appointmentId=" + visit.id}>
+                  <BedDouble size={16} />
+                  Admit patient
+                </Link>
+              </Button>
+            )}
             <Button asChild variant="outline" className="w-full">
               <Link href={"/patients/" + patient.id + "?section=visits"}>
                 <UserRound size={16} />
