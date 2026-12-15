@@ -180,8 +180,3 @@ The live demo runs on Vercel with Neon PostgreSQL in Singapore. The current depl
 3. Configure production variables in Vercel for the pooled `DATABASE_URL`, a fresh `AUTH_SECRET` and the canonical `AUTH_URL`. Use the default `npm run build` command. Migrations and seeding are separate from the build.
 4. With the Vercel CLI authenticated, run `vercel link` in a fresh checkout and select the intended project. Run `vercel deploy --prod`. Verify `/api/health` returns `{"ready":true}`, anonymous `/api/dashboard` returns 401, and each demo login reaches its matching workspace. Repeat the [walkthrough](docs/walkthrough.md) using fictional records.
 
-## Credits and limitations
-
-The MVP covers Admin, Reception and Doctor roles in one facility. It omits separate Nurse, Lab and Billing accounts, bed transfers, outpatient-only invoices and a payment gateway. The walkthrough is a snapshot. New bookings and later edits change live reports.
-
-Codex contributed to the specifications, original hospital illustration, implementation and tests. The design adapts the supplied miro.com reference from [Open Design MD](https://opendesignmd.com/licenses/). The app uses Lucide icons and a locally served Noto Sans fallback through Fontsource. Roobert PRO is used if installed. The component setup uses Radix Slot and class-variance-authority. Auth.js uses its v5 beta release. This MVP currently has no self-service account creation, password reset or production access management.
