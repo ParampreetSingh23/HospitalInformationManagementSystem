@@ -4,6 +4,16 @@ import { z } from "zod";
 import { createDatabase } from "../src/lib/database";
 
 const db = createDatabase();
+const patients = [
+  ["Nisha Kapoor", "1991-03-02", "FEMALE", "Ravi Kapoor"],
+  ["Dev Sharma", "1982-11-17", "MALE", "Isha Sharma"],
+  ["Tara Bose", "2016-09-30", "FEMALE", "Parth Bose"],
+  ["Kabir Nair", "1957-01-21", "MALE", "Diya Nair"],
+  ["Aarav Jain", "1999-06-13", "MALE", "Sana Jain"],
+  ["Maya Iyer", "1972-05-14", "FEMALE", "Alok Iyer"],
+  ["Ishaan Roy", "2003-12-16", "MALE", "Riya Roy"],
+  ["Anika Mehta", "1989-08-07", "FEMALE", "Rohan Mehta"],
+] as const;
 const accounts = [
   { role: "ADMIN", email: "admin@hims.test", name: "Aditi Shah" },
   { role: "RECEPTION", email: "reception@hims.test", name: "Rohan Das" },
@@ -49,8 +59,29 @@ async function seed() {
         update: { passwordHash },
       });
     }
+    for (const [
+      i,
+      [fullName, dob, gender, emergencyName],
+    ] of patients.entries()) {
+      const id = "demo-patient-" + (i + 1);
+      await tx.patient.upsert({
+        where: { id },
+        update: {},
+        create: {
+          id,
+          fullName,
+          dateOfBirth: new Date(dob),
+          gender,
+          emergencyName,
+          phone: "+1202555010" + i,
+          emergencyPhone: "+1202555011" + i,
+          address: i + 10 + " Garden Lane, Demo Heights, Sample City",
+          createdAt: new Date(Date.now() - (i + 1) * 86400000),
+        },
+      });
+    }
   });
-  console.log("Three demo accounts seeded.");
+  console.log("Seeded three staff accounts and eight fictional patients.");
 }
 seed()
   .catch((error) => {

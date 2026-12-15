@@ -36,3 +36,28 @@ model Doctor {
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @db.Timestamptz(3)
 }
+
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+  UNDISCLOSED
+}
+
+model Patient {
+  id             String   @id @default(cuid())
+  uhid           String   @unique @default(dbgenerated("('H-'::text || nextval('patient_uhid_seq'::regclass))"))
+  fullName       String   @db.VarChar(120)
+  dateOfBirth    DateTime @db.Date
+  gender         Gender
+  phone          String   @db.VarChar(16)
+  address        String   @db.VarChar(500)
+  emergencyName  String   @db.VarChar(120)
+  emergencyPhone String   @db.VarChar(16)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([fullName])
+  @@index([phone])
+  @@index([createdAt, id])
+}

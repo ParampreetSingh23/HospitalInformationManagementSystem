@@ -11,9 +11,9 @@ Each module groups related tickets into one handoff. The developer runs the chec
 
 ## M2 • Patient records
 
-- [ ] H05 — Add Patient with sequence-backed UHID and required contact fields. Test duplicate names and concurrent registrations.
-- [ ] H06 — Build search, create, detail and edit flows. Confirm saved changes after reload. Show empty history sections until encounters exist.
-- [ ] H07 — Enforce record scope on reads and writes. Verify Doctors cannot create records and Reception cannot read notes.
+- [x] H05 — Add Patient with sequence-backed UHID and required contact fields. Test duplicate names and concurrent registrations.
+- [x] H06 — Build search, create, detail and edit flows. Confirm saved changes after reload. Show empty history sections until encounters exist.
+- [x] H07 — Enforce record scope on reads and writes. Verify Doctors cannot create records and Reception cannot read notes.
 
 ## M3 • Doctors and scheduling
 

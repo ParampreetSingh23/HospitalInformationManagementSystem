@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import type { Role } from "@/generated/prisma/enums";
+import { z } from "zod";
 
 export const staffFields = {
   id: true,
@@ -41,33 +42,66 @@ export function failure(status: number, code: string, message: string) {
   );
 }
 
-export function privateRoute(
-  operation: (actor: Actor, request: Request) => Promise<unknown>,
+export async function jsonBody(request: Request) {
+  try {
+    return (await request.json()) as unknown;
+  } catch {
+    throw new SyntaxError("Invalid request body");
+  }
+}
+
+export function privateRoute<
+  Params extends Record<string, string> = Record<string, never>,
+>(
+  operation: (
+    actor: Actor,
+    request: Request,
+    params: Params,
+  ) => Promise<unknown>,
   roles?: readonly Role[],
 ) {
-  return async (request: Request) => {
+  return async (request: Request, context: { params: Promise<Params> }) => {
     try {
-      if (
-        !["GET", "HEAD"].includes(request.method) &&
-        request.headers.get("origin") !== new URL(request.url).origin
-      ) {
-        return failure(403, "FORBIDDEN", "Invalid request origin.");
-      }
       const actor = await currentUser();
       if (!actor)
         return failure(401, "UNAUTHENTICATED", "Sign in to continue.");
+      if (
+        !["GET", "HEAD"].includes(request.method) &&
+        request.headers.get("origin") !==
+          new URL(process.env.AUTH_URL || request.url).origin
+      ) {
+        return failure(403, "FORBIDDEN", "Invalid request origin.");
+      }
       if (roles && !roles.includes(actor.role))
         return failure(
           403,
           "FORBIDDEN",
           "Your role cannot perform this action.",
         );
-      const data = await operation(actor, request);
+      const data = await operation(actor, request, await context.params);
+      if (data instanceof Response) return data;
       return Response.json(
         { data },
         { headers: { "Cache-Control": "private, no-store" } },
       );
-    } catch {
+    } catch (error) {
+      if (
+        error instanceof SyntaxError &&
+        error.message === "Invalid request body"
+      )
+        return failure(400, "INVALID_JSON", "Send a valid JSON request.");
+      if (error instanceof z.ZodError) {
+        return Response.json(
+          {
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Check the submitted fields.",
+              fields: z.flattenError(error).fieldErrors,
+            },
+          },
+          { status: 422, headers: { "Cache-Control": "private, no-store" } },
+        );
+      }
       return failure(
         500,
         "SERVER_ERROR",

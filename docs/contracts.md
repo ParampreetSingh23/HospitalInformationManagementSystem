@@ -77,3 +77,25 @@ Use stable generated primary keys, foreign keys and creation timestamps. Preserv
 2. **Bed claim** — In one transaction conditionally update the selected bed from Available to Occupied, insert the admission and create its empty bill. Exactly one row must change. Roll back every step on failure. Partial unique indexes include both Admitted and Discharge pending. Manual updates may only transition between Available, Cleaning and Maintenance.
 3. **Billing** — Lock the bill before charges and payments. Require an open bill. Support Consultation, Room/bed, Procedure, Lab, Pharmacy and Other. Calculate line amounts as quantity × unit price. Sum lines and payments separately to avoid double counting. Total equals subtotal. Balance equals total minus paid. An empty bill displays “No charges”. Otherwise derive Unpaid, Partially paid or Paid. Reject zero, negative and excessive payments. Store a unique request ID per bill for each item and payment. An identical retry returns the saved result. Reject reuse with different inputs.
 4. **Discharge** — Saving the draft moves Admitted to Discharge pending. Keep the bed occupied and bill open. Reject discharge times before admission or in the future. Finalisation locks the admission and bill, rechecks the draft, nonempty charges and zero balance, then marks the discharge final, closes the bill, marks the admission Discharged and releases its bed in one transaction. Repeated finalisation must never release a bed occupied by a later stay. Reject all subsequent writes to the closed encounter.
+
+## Patient endpoints delivered in M2
+
+Use the authenticated browser session. Mutations need a matching Origin and JSON body. The item route uses the returned internal `id`. Search by the human-readable `uhid` using `GET /api/patients?q=H-100001`. The directory also supports partial case-insensitive names, phone digits, gender and pagination. Page numbering starts at 1 and the default page size is 10. The list omits addresses and emergency contacts.
+
+Example body for `POST /api/patients` with fictional values follows.
+
+```json
+{
+  "fullName": "Ira Demo",
+  "dateOfBirth": "1996-04-15",
+  "gender": "FEMALE",
+  "phone": "+12025550180",
+  "address": "22 Sample Lane, Demo City",
+  "emergencyName": "Neel Demo",
+  "emergencyPhone": "+12025550181"
+}
+```
+
+Allowed gender values are FEMALE, MALE, OTHER and UNDISCLOSED. Birth dates range from 1900 through today in India. Phone formatting is normalised to 7–15 digits with an optional leading plus. PostgreSQL generates a unique UHID for each new patient. The successful response contains `data` with the demographics, id, uhid, createdAt and updatedAt. Send a nonempty subset of the editable fields above to `PATCH /api/patients/{id}`. The UI sends the quoted updatedAt value in `If-Match`. A stale version returns 409 PATIENT_CHANGED. The API rejects edits to identifiers and other server-owned fields.
+
+Admin and Reception can read and update demographics. Doctor reads require an assignment. Before M3 all records are unassigned. A direct lookup outside the permitted scope returns 404. Doctor writes return 403. No clinical or financial information is included in M2 responses.

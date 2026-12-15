@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/access";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { QueryProvider } from "@/components/query-provider";
+import { WorkspaceNav } from "@/components/workspace-nav";
 
 export default async function WorkspaceLayout({
   children,
@@ -18,9 +19,18 @@ export default async function WorkspaceLayout({
   return (
     <QueryProvider key={actor.id}>
       <header className="border-b border-line">
-        <div className="mx-auto flex min-h-18 max-w-[1344px] items-center justify-between gap-1 px-4 sm:px-8">
+        <div className="mx-auto flex min-h-18 max-w-[1344px] flex-wrap items-center justify-between gap-x-2 px-4 py-3 sm:gap-x-5 sm:px-8">
           <Brand />
-          <form action={logout}>
+          <WorkspaceNav />
+          <span className="ml-auto hidden text-sm text-slate lg:block">
+            {actor.name} ·{" "}
+            {
+              { ADMIN: "Admin", RECEPTION: "Reception", DOCTOR: "Doctor" }[
+                actor.role
+              ]
+            }
+          </span>
+          <form action={logout} className="ml-auto lg:ml-0">
             <Button
               variant="outline"
               className="px-3 py-2 sm:px-5"
