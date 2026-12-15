@@ -79,7 +79,7 @@ export function VisitList({
       setNotice(statusLabels[visit.status] + " · " + rowLabel(visit)),
     onSettled: async () => {
       await Promise.all(
-        ["visits", "slots", "patients"].map((key) =>
+        ["visits", "slots", "patients", "dashboard"].map((key) =>
           cache.invalidateQueries({ queryKey: [key] }),
         ),
       );
@@ -399,6 +399,9 @@ export function OpdQueue({
             onChange={(e) => apply({ status: e.target.value })}
           >
             <option value="">All statuses</option>
+            {canWrite && (
+              <option value="NON_CANCELLED">Excluding cancelled</option>
+            )}
             {Object.entries(statusLabels)
               .filter(([key]) => canWrite || key !== "CANCELLED")
               .map(([value, label]) => (

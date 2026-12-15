@@ -87,7 +87,10 @@ const listFilters = z.object({
   patientId: z.string().min(1).max(100).optional(),
   q: z.string().trim().max(120).optional(),
   status: z
-    .enum(Object.keys(statusLabels) as (keyof typeof statusLabels)[])
+    .enum([
+      "NON_CANCELLED",
+      ...(Object.keys(statusLabels) as (keyof typeof statusLabels)[]),
+    ])
     .optional(),
   page: z.coerce.number().int().min(1).max(1000000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(15),
@@ -103,7 +106,7 @@ export async function listVisits(actor: Actor, params: URLSearchParams) {
       {
         doctorId,
         patientId,
-        status,
+        status: status === "NON_CANCELLED" ? { not: "CANCELLED" } : status,
         startsAt: day ? dayRange(day) : undefined,
         patient: literal
           ? {

@@ -2,11 +2,31 @@
 
 A hospital information management demo built for a single fictional facility. Use demo records only. This application is for evaluation and has no clinical use.
 
-**Current milestone · M7** — The local workflow covers authentication, registration, doctor profiles, booking, check-in, completed consultations, admissions, bed allocation, itemised billing, payments and discharge. Dashboard reporting and deployment are tracked in the [module tickets](docs/tickets.md).
+[Live application](https://hims-parampreet-demo.vercel.app/login) · [API health](https://hims-parampreet-demo.vercel.app/api/health) · [Walkthrough PDF](https://hims-parampreet-demo.vercel.app/walkthrough.pdf) · [Screenshot guide](docs/walkthrough.md)
 
-[Product specification](docs/spec.md) · [Design system](design.md) · [API and database plan](docs/contracts.md) · [Repository](https://github.com/ParampreetSingh23/HospitalInformationManagementSystem)
+[Product specification](docs/spec.md) · [Design system](design.md) · [API and database](docs/contracts.md) · [Tickets](docs/tickets.md) · [Repository](https://github.com/ParampreetSingh23/HospitalInformationManagementSystem)
 
-![HIMS staff sign-in screen](docs/screenshots/sign-in.png)
+## Reviewer guide
+
+Use the demo passwords supplied privately in the submission. Local accounts use the passwords you set before seeding.
+
+| Role | Email | What to try |
+| --- | --- | --- |
+| Admin | `admin@hims.test` | Complete the whole journey, manage doctors, beds and rates, and finalise discharge |
+| Reception | `reception@hims.test` | Register, book, check in, admit and collect payments without access to clinical summaries |
+| Doctor | `doctor@hims.test` | Open Dr. Meera Rao’s assigned visits and stays, complete consultations and draft discharge summaries |
+
+1. Sign in as Admin and register a fictional patient. Book a remaining slot today with Dr. Meera Rao in General Medicine. Confirm, check in and complete the visit.
+2. Admit the patient from the consultation summary, select a free bed and open the bill. Add two standard bed days and a consultation. Record ₹1,000 against the sample total of ₹3,000.
+3. Save the discharge draft and check the block on the ₹2,000 balance. Settle it, confirm discharge and verify the bed is available. Reopen the patient’s **Discharges** tab after signing back in.
+
+The live demo is shared and changes persist. Search for `H-100009` to inspect the completed walkthrough. Dates use India Standard Time. Check-in opens on the scheduled day. When no slots remain today, try the [seeded checked-in visit](https://hims-parampreet-demo.vercel.app/appointments/demo-visit-2/consultation) if still open. The seed queue belongs to the seed date and does not roll forward.
+
+![Admin dashboard with patient totals, appointment queue and ward availability](docs/walkthrough/00-dashboard.png)
+
+Select a dashboard card to open its report. Today’s appointment count excludes cancellations. Active admissions include pending discharges. **Pending dues** opens the [outstanding bills report](https://hims-parampreet-demo.vercel.app/bills?status=OUTSTANDING). Search by UHID, patient name or bill number. The dashboard refreshes every minute while active and offers a manual refresh.
+
+[Sign-in](docs/screenshots/sign-in.png) · [Reception on mobile](docs/screenshots/reception-dashboard.png) · [Doctor on tablet](docs/screenshots/doctor-dashboard.png)
 
 ## Local setup
 
@@ -39,7 +59,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open [the local workspace](http://127.0.0.1:3180). Sign in with a role from the table. Admin can read the staff directory. Reception and Doctor see their own profiles. Sign out before switching accounts.
+Open [the local workspace](http://127.0.0.1:3180). Sign in with a role from the table. Only Admin can read the staff directory. Sign out before switching accounts. The section links below use the local server.
 
 ## Try patient registration
 
@@ -112,9 +132,16 @@ npm run test:e2e
 
 The Playwright suite starts the production build on port 3194. Use a seeded test database with matching local passwords. To isolate the tests, export `DATABASE_URL` and `DIRECT_URL` for a separate database in your test shell and run `npm run db:deploy` and `npm run db:seed` there before testing. Tests create temporary patients and remove only rows tagged with their unique test marker. PostgreSQL sequences may contain gaps. Coverage includes authentication, mobile registration, edits after refresh, four simultaneous registrations, search, pagination, stale edits, HTTP permissions, appointment collisions, consultation completion, concurrent bed allocation rollback after a failed admission, exact payment totals, duplicate request handling, concurrent payments, rate changes, discharge permissions, balance checks, finalisation races and bed reuse.
 
+The 38 tests also cover the dashboard’s IST day boundary, totals against independent SQL queries, report filters and Doctor scope. To capture a separate UI walkthrough with the local dev server running, use `node scripts/walkthrough.mjs` or add `--mobile` for a 360 px viewport. This script leaves one fictional encounter in the database and saves screenshots under `test-results/`. Use the default seed rates, an available General ward bed and an open slot today with Dr. Rao. The optional `--hosted` flag writes to the live demo and reads the dedicated demo password from the ignored `.env.reviewer` file. Run only on a demo you manage.
+
+## API reference
+
+The backend shares the application origin. Use the authenticated browser session and same-origin JSON requests. See [contracts and data integrity rules](docs/contracts.md) for status codes, request examples and restrictions.
+
 | Available endpoint | Access |
 | --- | --- |
 | GET /api/health | Public database readiness |
+| GET /api/dashboard | Hospital totals and queue for Admin and Reception, assigned queue and stays for Doctor |
 | GET /api/me | Signed-in account, selected fields only |
 | GET /api/staff | Admin, active staff directory |
 | GET and POST /api/auth/* | Auth.js session, credentials and logout handlers |
@@ -142,12 +169,19 @@ The Playwright suite starts the production build on port 3194. Use a seeded test
 | GET and PUT /api/admissions/{id}/discharge | Admin or assigned Doctor reads the summary or saves a draft |
 | POST /api/admissions/{id}/discharge/finalize | Admin confirms a paid stay and releases its bed |
 
-## Architecture and deployment plan
+## Architecture and deployment
 
 Next.js App Router and TypeScript serve the interface and REST API from one origin. Shared Zod schemas validate form inputs. Auth.js credentials use bcrypt. Every protected request resolves active staff permissions from PostgreSQL using Prisma. React Hook Form manages form fields. TanStack Query is scoped to the signed-in workspace. The UI uses Tailwind CSS and shadcn/ui conventions.
 
-For deployment, create a separate Neon demo database. Apply the checked-in migrations with its direct URL and seed once from a trusted shell. Import the GitHub repository in Vercel, use Node 24, set the runtime database URL and Auth.js variables, and run `npm run build`. Keep seed passwords and migration credentials out of the browser and the repository. Check readiness and the role flows on the deployed HTTPS origin before sharing it. No hosted environment has been verified yet.
+The live demo runs on Vercel with Neon PostgreSQL in Singapore. The current deployment uses the Vercel CLI. Pushing to GitHub alone does not redeploy it.
+
+1. Create a dedicated Neon demo database and a Vercel Next.js project with Node 24. Set the canonical HTTPS domain. The checked-in `vercel.json` selects `sin1`.
+2. In a trusted shell, set the pooled `DATABASE_URL`, unpooled `DIRECT_URL` for the same database and the three demo passwords. Use TLS with `sslmode=verify-full`. Run `npm ci`, `npx prisma generate`, `npm run db:deploy` and `npm run db:seed`. Check the database target first. Keep seed passwords and the direct URL out of the hosted runtime.
+3. Configure production variables in Vercel for the pooled `DATABASE_URL`, a fresh `AUTH_SECRET` and the canonical `AUTH_URL`. Use the default `npm run build` command. Migrations and seeding are separate from the build.
+4. With the Vercel CLI authenticated, run `vercel link` in a fresh checkout and select the intended project. Run `vercel deploy --prod`. Verify `/api/health` returns `{"ready":true}`, anonymous `/api/dashboard` returns 401, and each demo login reaches its matching workspace. Repeat the [walkthrough](docs/walkthrough.md) using fictional records.
 
 ## Credits and limitations
+
+The MVP covers Admin, Reception and Doctor roles in one facility. It omits separate Nurse, Lab and Billing accounts, bed transfers, outpatient-only invoices and a payment gateway. The walkthrough is a snapshot. New bookings and later edits change live reports.
 
 Codex contributed to the specifications, original hospital illustration, implementation and tests. The design adapts the supplied miro.com reference from [Open Design MD](https://opendesignmd.com/licenses/). The app uses Lucide icons and a locally served Noto Sans fallback through Fontsource. Roobert PRO is used if installed. The component setup uses Radix Slot and class-variance-authority. Auth.js uses its v5 beta release. This MVP currently has no self-service account creation, password reset or production access management.

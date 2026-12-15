@@ -1,6 +1,6 @@
 # API and persistence contracts
 
-**Status** — Implemented through M7. Dashboard APIs remain planned in the [tickets](tickets.md). The [product specification](spec.md) defines role permissions, defaults and the acceptance scenario.
+**Status** — Implemented through M8. See the [delivery tickets](tickets.md) and [live walkthrough](walkthrough.md). The [product specification](spec.md) defines role permissions, defaults and the acceptance scenario.
 
 ## Boundaries
 
@@ -199,3 +199,15 @@ Replace the sample timestamp with one within the stay. A successful save returns
 `POST /api/admissions/{id}/discharge/finalize` requires Admin and the reviewed version and total, for example `{"version":1,"totalPaise":300000}`. The server locks the stay and bill and checks the stored draft and current ledger. The submitted total only detects stale confirmation. A successful request returns the final record with the timestamp and author. Closing the bill, marking the admission discharged, finalising the summary and returning the bed to AVAILABLE commit together.
 
 Invalid fields and times return 422. Conflicts return 409 with DRAFT_REQUIRED, DRAFT_CHANGED, EMPTY_BILL, BALANCE_DUE, BILL_CHANGED, BILL_UNAVAILABLE, BED_CONFLICT or STAY_CLOSED. A stale retry stops at the locked discharged stay before attempting any bed change.
+
+## M8 · Dashboard and reports
+
+`GET /api/dashboard` requires an active session. The server reads counts and lists in a single PostgreSQL repeatable-read transaction. The result is wrapped in `data`. Anonymous requests return 401.
+
+- `date` uses Asia/Kolkata. The day starts at 00:00 IST inclusive and ends at the next midnight exclusive. For example, 15 December starts at 18:30 UTC on 14 December.
+- `appointments` excludes cancelled bookings. `checkedIn` and `completed` count their respective statuses. `queue` returns up to six booked, confirmed or checked-in visits for the day in ascending start order.
+- `admissions` includes all current stays, including the `pendingDischarge` subset.
+- Admin and Reception get `scope: "hospital"`, `patients`, `occupied`, `available`, `wards` and `pendingPaise`. The latter sums outstanding balances on open bills. Each ward includes its total inventory. Beds undergoing cleaning or maintenance contribute only to that total.
+- Doctor gets `scope: "assigned"`. All encounter counts and lists use the assigned doctor ID. The response includes up to five current `stays` ordered by descending admission number. Hospital patient totals, financial fields and ward inventory are omitted.
+
+To reproduce the appointment total, query `GET /api/appointments?date=YYYY-MM-DD&status=NON_CANCELLED` with the returned date. To inspect open balances, use `GET /api/bills?status=OUTSTANDING` as Admin or Reception. Add `q` to search by patient name, UHID or bill number.

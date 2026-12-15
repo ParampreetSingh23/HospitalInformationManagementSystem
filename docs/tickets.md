@@ -45,7 +45,7 @@ Each module groups related tickets into one handoff. The developer runs the chec
 
 ## M8 • Dashboard and submission
 
-- [ ] H21 — Connect the five dashboard summaries, filtered report and role-specific landing pages. Verify IST day boundaries and totals against stored records.
-- [ ] H22 — Run the full scenario and negative tests on desktop and mobile. Check keyboard, focus, contrast, validation, loading and empty states.
-- [ ] H23 — Prepare Neon migrations, demo-only seed, Vercel configuration and deployment. Verify public sign-in, protected APIs, persistence and the full scenario from a clean browser.
-- [ ] H24 — Finish README, tested endpoint list, screenshots and submission draft. Disclose AI and external components. Supply role credentials privately. Leave recruiter delivery to the candidate.
+- [x] H21 — Connect the five dashboard summaries, filtered report and role-specific landing pages. Verify IST day boundaries and totals against stored records.
+- [x] H22 — Run the full scenario and negative tests on desktop and mobile. Check keyboard, focus, contrast, validation, loading and empty states.
+- [x] H23 — Prepare Neon migrations, demo-only seed, Vercel configuration and deployment. Verify public sign-in, protected APIs, persistence and the full scenario from a clean browser.
+- [x] H24 — Finish README, tested endpoint list, screenshots and submission draft. Disclose AI and external components. Supply role credentials privately. Leave recruiter delivery to the candidate.

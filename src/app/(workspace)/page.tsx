@@ -1,74 +1,39 @@
-import { BadgeCheck, Building2, Mail } from "lucide-react";
 import { requireUser, staffFields } from "@/lib/access";
 import { db } from "@/lib/db";
+import { Dashboard } from "@/features/dashboard/dashboard";
 
 const labels = { ADMIN: "Admin", RECEPTION: "Reception", DOCTOR: "Doctor" };
 export default async function Workspace() {
-  const user = await requireUser();
+  const actor = await requireUser();
   const staff =
-    user.role === "ADMIN"
+    actor.role === "ADMIN"
       ? await db.user.findMany({
           where: { active: true },
           select: staffFields,
           orderBy: { name: "asc" },
         })
       : null;
-  const doctor = user.doctorId
-    ? await db.doctor.findUnique({
-        where: { id: user.doctorId },
-        select: { department: true },
-      })
-    : null;
   return (
-    <>
-      <h1 className="text-[28px] font-medium tracking-tight">
-        Hospital workspace
-      </h1>
-      <section
-        className="mt-6 rounded-[28px] bg-lavender p-6 sm:p-8"
-        aria-label="Your profile"
-      >
-        <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-sm font-medium">
-          <BadgeCheck size={16} />
-          {labels[user.role]}
-        </span>
-        <h2 className="mt-5 text-3xl font-medium tracking-tight">
-          Welcome, {user.name}
-        </h2>
-        <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate">
-          <p className="flex items-center gap-2">
-            <Mail size={16} />
-            {user.email}
-          </p>
-          {doctor && (
-            <p className="flex items-center gap-2">
-              <Building2 size={16} />
-              {doctor.department}
-            </p>
-          )}
-        </div>
-      </section>
+    <div className="grid min-w-0 gap-6">
+      <Dashboard user={actor.name} role={actor.role} />
       {staff && (
-        <section className="mt-10">
+        <section className="min-w-0 rounded-2xl border border-line p-5 sm:p-6">
           <h2 className="text-xl font-medium">Staff directory</h2>
-          <ul className="mt-4 divide-y divide-line rounded-2xl border border-line px-4 sm:px-6">
-            {staff.map((member) => (
-              <li
-                key={member.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-4"
-              >
-                <div>
-                  <p className="font-medium">{member.name}</p>
-                  <p className="text-sm text-slate">{member.email}</p>
+          <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {staff.map((person) => (
+              <li key={person.id} className="min-w-0 wrap-anywhere">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-medium">{person.name}</span>
+                  <span className="rounded-full bg-surface px-3 py-1 text-xs text-slate">
+                    {labels[person.role]}
+                  </span>
                 </div>
-                <span className="rounded-full bg-surface px-3 py-1 text-sm">
-                  {labels[member.role]}
-                </span>
+                <p className="mt-1 text-sm text-slate">{person.email}</p>
               </li>
             ))}
           </ul>
         </section>
       )}
-    </>
+    </div>
   );
 }

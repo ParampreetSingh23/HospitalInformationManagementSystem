@@ -1,0 +1,15 @@
+.env*
+*.pem
+*.key
+*.dump
+*.log
+.git
+.next
+node_modules
+test-results
+playwright-report
+coverage
+src/generated
+tests
+docs
+.private
