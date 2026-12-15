@@ -1,0 +1,79 @@
+# API and persistence contracts
+
+**Status** — Planned implementation. These routes become testable as the [tickets](tickets.md) are completed. The [product specification](spec.md) defines role permissions, defaults and the acceptance scenario.
+
+## Boundaries
+
+Next.js route handlers authenticate the session, check the active database user, parse input with shared Zod schemas and call an operation with the authenticated actor. The operation checks role and record scope before reading or writing through Prisma. Server-rendered pages use the same operations. TanStack Query refreshes affected lists, details and dashboard totals after mutations. Never trust a role, total, status or patient relationship supplied by the browser.
+
+Use Auth.js credentials with bcrypt password hashes and an environment-provided signing secret. Use same-origin requests, secure cookies on HTTPS and origin validation on cookie-authenticated writes. Keep private responses out of shared caches. Seed account passwords from local or deployment environment variables. Exclude secrets, password hashes, clinical notes and session values from responses where unrelated, logs and repository files. Return explicitly selected fields.
+
+## REST surface
+
+Paths are relative to `/api`. Identifiers in braces are route parameters. Use ISO 8601 timestamps with offsets for instants. Date-only fields and calendar filters use `YYYY-MM-DD` in the hospital time zone. Money fields use integer paise. Lists accept a positive page and page size capped at 100.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET, POST | `/auth/[...nextauth]` | Auth.js sign-in, session and sign-out handlers |
+| GET | `/me` | Current active staff profile, available in M1 |
+| GET | `/staff` | Active staff directory for Admin, available in M1 |
+| GET | `/health` | Public readiness flag only, return 503 when storage is unavailable |
+| GET | `/dashboard` | Role-scoped counts and queue |
+| GET, POST | `/patients` | Search with q, or register and return UHID |
+| GET, PATCH | `/patients/{id}` | Profile with permitted histories, or update demographics |
+| GET, POST | `/doctors` | Filter by department, or create a profile |
+| GET, PATCH | `/doctors/{id}` | Read or edit availability, speciality and active state |
+| GET | `/doctors/{id}/slots?date=YYYY-MM-DD` | Return bookable slot starts |
+| GET, POST | `/appointments` | Filter by date, status, doctorId and q, or book a slot |
+| GET, PATCH | `/appointments/{id}` | Read visit or request a permitted status change |
+| GET, POST | `/appointments/{id}/consultation` | Read or complete a consultation with prescription items |
+| GET, POST | `/wards` | List wards with rooms or create a ward with rooms |
+| GET, POST | `/beds` | List by wardId and status, or add a bed to a room |
+| PATCH | `/beds/{id}` | Change operational state of an unoccupied bed |
+| GET, POST | `/admissions` | Filter by wardId, status and q, or admit with bedId |
+| GET | `/admissions/{id}` | Current or historical stay with role-appropriate detail |
+| GET, POST | `/rates` | List or add sample charge rates |
+| PATCH | `/rates/{id}` | Change a rate for future lines or deactivate it |
+| GET | `/bills` | Filter by payment status and q |
+| GET | `/bills/{id}` | Itemised totals, balance and payment ledger |
+| POST | `/bills/{id}/items` | Add a line from rateId and positive integer quantity |
+| POST | `/bills/{id}/payments` | Record amountPaise, mode and optional reference |
+| GET, PUT | `/admissions/{id}/discharge` | Read summary or save one draft |
+| POST | `/admissions/{id}/discharge/finalize` | Validate, close stay and release bed atomically |
+
+Successful reads and updates return 200 with `{ "data": … }`. Creates return 201. Add `meta` with page, pageSize and total to paginated responses. Auth.js owns its protocol. For application errors use a stable code, a readable message and optional field errors. Example for a concurrent bed claim follows.
+
+```json
+{
+  "error": {
+    "code": "BED_UNAVAILABLE",
+    "message": "This bed is no longer available. Select another bed."
+  }
+}
+```
+
+Use 400 for malformed JSON, 401 for unauthenticated requests, 403 for role denial, 404 for missing or out-of-scope records, 409 for conflicts, 422 for invalid fields and a generic 500 for unexpected failures. Key conflicts include `SLOT_TAKEN`, `ACTIVE_ADMISSION`, `BED_UNAVAILABLE`, `OVERPAYMENT`, `EMPTY_BILL`, `BALANCE_DUE` and `STAY_CLOSED`.
+
+## PostgreSQL model
+
+Use stable generated primary keys, foreign keys and creation timestamps. Preserve records by deactivating resources with history. Store service instants as timestamptz, birthdays as dates and weekly availability in local wall time. Validate trimmed text, dates, IDs, phone fields and integer bounds on the server and client.
+
+| Entity | Relationships and constraints |
+| --- | --- |
+| User | Unique normalised email, name, passwordHash, active, role, optional unique doctorId required for Doctor |
+| Patient | Unique sequence-backed UHID, fullName, dateOfBirth, gender, phone, address, emergencyName, emergencyPhone. Index name and phone. Shared phones are allowed. |
+| Doctor, Availability | Department, speciality, active and weekly intervals by weekday. Validate non-overlap, start before end and half-hour alignment. |
+| Appointment | Patient, doctor, department snapshot, startsAt, reason, status. Unique doctor and start for all rows except Cancelled. |
+| Consultation, PrescriptionItem | Unique appointmentId. Derive patient and doctor through the appointment. Persist diagnosis, symptoms, notes, advice and ordered rows with medicine, dose, frequency and duration. |
+| Ward, Room, Bed | Unique ward name, room number within ward and bed number within room. Store bed type and operational status. |
+| Admission | Patient, attending doctor, department snapshot, optional unique consultationId for the same patient, bed, admittedAt, reason and status. Enforce unique active bed and active patient with partial indexes. |
+| Rate, Bill, BillItem | Rate has category, description, unit price and active flag. Bill has unique admissionId and closedAt. Items snapshot description, category and unit price, plus quantity. Derive patient through admission. |
+| Payment | Bill, amountPaise, mode, paidAt, optional reference and recordedBy. Allow Cash, Card, UPI and Bank transfer. |
+| Discharge | Unique admissionId, dischargeAt, diagnosis, summary, advice, followUp, preparedBy, finalizedBy and finalizedAt. A null finalizedAt denotes a draft. |
+
+## Transitions and contention
+
+1. **Booking** — Validate active doctor, department, future slot and schedule on every booking. Use a PostgreSQL partial unique index in a checked-in migration. Allow Booked → Confirmed → Checked-in → Completed. Allow cancellation before check-in. Only consultation creation may set Completed. Lock the appointment and persist all visit data in that transaction.
+2. **Bed claim** — In one transaction conditionally update the selected bed from Available to Occupied, insert the admission and create its empty bill. Exactly one row must change. Roll back every step on failure. Partial unique indexes include both Admitted and Discharge pending. Manual updates may only transition between Available, Cleaning and Maintenance.
+3. **Billing** — Lock the bill before charges and payments. Require an open bill. Support Consultation, Room/bed, Procedure, Lab, Pharmacy and Other. Calculate line amounts as quantity × unit price. Sum lines and payments separately to avoid double counting. Total equals subtotal. Balance equals total minus paid. An empty bill displays “No charges”. Otherwise derive Unpaid, Partially paid or Paid. Reject zero, negative and excessive payments. Store a unique request ID per bill for each item and payment. An identical retry returns the saved result. Reject reuse with different inputs.
+4. **Discharge** — Saving the draft moves Admitted to Discharge pending. Keep the bed occupied and bill open. Reject discharge times before admission or in the future. Finalisation locks the admission and bill, rechecks the draft, nonempty charges and zero balance, then marks the discharge final, closes the bill, marks the admission Discharged and releases its bed in one transaction. Repeated finalisation must never release a bed occupied by a later stay. Reject all subsequent writes to the closed encounter.
