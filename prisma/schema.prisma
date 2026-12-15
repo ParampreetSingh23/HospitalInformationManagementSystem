@@ -23,6 +23,8 @@ model User {
   doctorId              String?        @unique
   doctor                Doctor?        @relation(fields: [doctorId], references: [id], onDelete: Restrict)
   recordedConsultations Consultation[]
+  payments              Payment[]
+  billItems             BillItem[]
   createdAt             DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime       @updatedAt @db.Timestamptz(3)
 }
@@ -187,12 +189,14 @@ model Admission {
 }
 
 model Bill {
-  id          String    @id @default(cuid())
-  number      Int       @unique @default(autoincrement())
-  admissionId String    @unique
-  admission   Admission @relation(fields: [admissionId], references: [id], onDelete: Restrict)
-  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
-  closedAt    DateTime? @db.Timestamptz(3)
+  items       BillItem[]
+  payments    Payment[]
+  id          String     @id @default(cuid())
+  number      Int        @unique @default(autoincrement())
+  admissionId String     @unique
+  admission   Admission  @relation(fields: [admissionId], references: [id], onDelete: Restrict)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  closedAt    DateTime?  @db.Timestamptz(3)
 }
 
 model PrescriptionItem {
@@ -206,4 +210,66 @@ model PrescriptionItem {
   duration       String       @db.VarChar(100)
 
   @@unique([consultationId, position])
+}
+
+enum ChargeCategory {
+  CONSULTATION
+  ROOM_BED
+  PROCEDURE
+  LAB
+  PHARMACY
+  OTHER
+}
+
+enum PaymentMode {
+  CASH
+  CARD
+  UPI
+  BANK_TRANSFER
+}
+
+model Rate {
+  id          String         @id @default(cuid())
+  category    ChargeCategory
+  description String         @db.VarChar(120)
+  unitPaise   Int
+  active      Boolean        @default(true)
+  items       BillItem[]
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@unique([category, description])
+}
+
+model BillItem {
+  id           String         @id @default(cuid())
+  billId       String
+  bill         Bill           @relation(fields: [billId], references: [id], onDelete: Restrict)
+  rateId       String
+  rate         Rate           @relation(fields: [rateId], references: [id], onDelete: Restrict)
+  category     ChargeCategory
+  description  String         @db.VarChar(120)
+  unitPaise    Int
+  quantity     Int
+  requestId    String         @db.Uuid
+  recordedById String
+  recordedBy   User           @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@unique([billId, requestId])
+}
+
+model Payment {
+  id           String      @id @default(cuid())
+  billId       String
+  bill         Bill        @relation(fields: [billId], references: [id], onDelete: Restrict)
+  amountPaise  Int
+  mode         PaymentMode
+  reference    String?     @db.VarChar(100)
+  requestId    String      @db.Uuid
+  recordedById String
+  recordedBy   User        @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  paidAt       DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@unique([billId, requestId])
 }

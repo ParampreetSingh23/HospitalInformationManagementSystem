@@ -1,6 +1,6 @@
 # API and persistence contracts
 
-**Status** — Planned implementation. These routes become testable as the [tickets](tickets.md) are completed. The [product specification](spec.md) defines role permissions, defaults and the acceptance scenario.
+**Status** — Implemented through M6. Discharge and dashboard APIs remain planned in the [tickets](tickets.md). The [product specification](spec.md) defines role permissions, defaults and the acceptance scenario.
 
 ## Boundaries
 
@@ -158,3 +158,21 @@ Admin and Reception can admit a patient. The selected doctor must be active in t
 A successful request returns 201, the stay, occupied bed and empty bill in data, and the resource path in Location. A current admission for this patient, an unavailable bed or a concurrent allocation returns 409. A successful bed claim followed by a failed insert rolls back. The SQL migration includes partial unique indexes for current stays. Use the migrations when setting up a fresh database.
 
 Doctor access is scoped to assigned stays. The stay detail endpoint omits the bill for Doctor and returns 404 outside that scope. A current assignment also grants access to that patient’s demographic profile. Admission never grants Reception access to clinical notes.
+
+## M6 · Charges, payments and rate management
+
+Admin and Reception have access to bills and active rates. Only Admin can see inactive rates, create rates or update them. Doctor receives 403 from billing APIs. All amounts use integer paise. The per-bill limit is 2,000,000,000 paise (₹2,00,00,000). Unit prices and payments must be positive and within this limit.
+
+| Request | Input and behavior |
+| --- | --- |
+| GET /api/rates | Returns id, category, description, unitPaise and active |
+| POST /api/rates | category, description (1–120 characters) and unitPaise. Categories are CONSULTATION, ROOM_BED, PROCEDURE, LAB, PHARMACY and OTHER |
+| PATCH /api/rates/{id} | unitPaise and/or active. Existing charges retain their snapshot of category, description and price |
+| GET /api/bills | Optional q (name, UHID or exact bill number), patientId, page, pageSize and status. Status accepts NO_CHARGES, UNPAID, PARTIALLY_PAID, PAID or OUTSTANDING for any positive balance |
+| GET /api/bills/{id} | Bill, admission and patient identifiers, items, payments, status, subtotalPaise, totalPaise, paidPaise, balancePaise and closedAt |
+| POST /api/bills/{id}/items | requestId (UUID), rateId, quantity (1–1,000) and optional expectedUnitPaise. The server reads the active price and rejects a stale quote with 409 RATE_CHANGED |
+| POST /api/bills/{id}/payments | requestId (UUID), amountPaise, mode and optional reference (1–100 characters). Modes are CASH, CARD, UPI and BANK_TRANSFER |
+
+Use a fresh UUID for each intended entry. Reuse the same UUID for a retry of the same entry. On an open bill, the first write returns 201. A matching retry by the same staff account returns the original entry with 200. A changed amount, quantity, rate, mode, reference or staff account for the same key returns 409 REQUEST_CONFLICT. Keys are scoped to the bill and entry type.
+
+The PostgreSQL BillSummary view aggregates item and payment rows separately. Total equals subtotal and outstanding equals total less payments. Transactions lock the bill row before checking the balance and inserting a line. Invalid input returns 422. Empty bills, overpayments and closed bills return 409 with EMPTY_BILL, OVERPAYMENT or STAY_CLOSED. Use the SQL migrations to provision the view and database constraints.

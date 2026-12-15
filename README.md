@@ -2,7 +2,7 @@
 
 A hospital information management demo built for a single fictional facility. Use demo records only. This application is for evaluation and has no clinical use.
 
-**Current milestone · M5** — The local workflow covers authentication, registration, doctor profiles, booking, check-in, completed consultations, admissions and bed allocation. Itemised billing, discharge and deployment are tracked in the [module tickets](docs/tickets.md).
+**Current milestone · M6** — The local workflow covers authentication, registration, doctor profiles, booking, check-in, completed consultations, admissions, bed allocation, itemised billing and payments. Discharge, reporting and deployment are tracked in the [module tickets](docs/tickets.md).
 
 [Product specification](docs/spec.md) · [Design system](design.md) · [API and database plan](docs/contracts.md) · [Repository](https://github.com/ParampreetSingh23/HospitalInformationManagementSystem)
 
@@ -30,7 +30,7 @@ Fill in the ignored `.env` file before proceeding. Use separate random values fo
 | SEED_RECEPTION_PASSWORD | Password for `reception@hims.test` |
 | SEED_DOCTOR_PASSWORD | Password for `doctor@hims.test` |
 
-Use at least 12 characters and at most 72 bytes per demo password. Share the seeded passwords privately with reviewers. The seed creates three fictional staff accounts, four doctor profiles, eight sample patients, a sample queue for the seed date, three wards, 15 beds and two example stays. Rerunning it updates the demo password hashes and preserves existing patient edits, visits, stays and bed status changes.
+Use at least 12 characters and at most 72 bytes per demo password. Share the seeded passwords privately with reviewers. The seed creates three fictional staff accounts, four doctor profiles, eight sample patients, a sample queue for the seed date, three wards, 15 beds, eight rates and two example stays with bills. Rerunning it updates the demo password hashes and preserves existing patient edits, visits, stays, bed status changes, edited rates and ledger entries.
 
 ```sh
 npx prisma generate
@@ -72,11 +72,23 @@ Open [the local workspace](http://127.0.0.1:3180). Sign in with a role from the 
 
 1. As Admin, select **Admit patient** on a completed consultation. Reception can start from a completed appointment. The form carries over the patient and attending doctor. For direct admission, start from [Inpatients](http://127.0.0.1:3180/admissions) or a patient’s **Admissions** tab.
 2. Verify the attending doctor, department and admission time in India. Enter a fictional reason. Select a ward and available bed, then confirm. If another user claimed it first, choose another bed without retyping the reason.
-3. Reload the stay. Verify its IP number, occupied bed and open bill number. Find the same record in **Patient history**. Each admission opens an empty bill. Adding charges and recording payments are planned for M6.
+3. Reload the stay. Verify its IP number, occupied bed and open bill number. Find the same record in **Patient history**. Each admission opens an empty bill. Select **View bill** to add charges.
 4. Open the [bed board](http://127.0.0.1:3180/admissions/beds). Filter by ward or bed status. Admin can create a ward with rooms, add beds and mark unoccupied beds as Available, Cleaning or Maintenance. An occupied bed stays reserved until discharge.
 5. Sign in as Doctor to see assigned stays. The bed board, admission form and billing details are restricted to Admin and Reception.
 
 [Inpatient list](docs/screenshots/inpatients.png) · [Bed selection](docs/screenshots/bed-selection.png) · [Mobile stay details](docs/screenshots/stay-mobile.png)
+
+## Bill and collect a simulated payment
+
+1. Sign in as Reception or Admin. From a new admission, choose **View bill**. A fresh bill has no charges. Bed days and consultations are added explicitly.
+2. Choose **Standard bed · per day**, set **Days** to 2 and confirm the charge. Add one **Doctor consultation**. With the seeded rates, the two lines total ₹2,400.00 + ₹600.00 = ₹3,000.00.
+3. Enter 1000, choose Cash and confirm **Record payment**. Verify **Partially paid** and ₹2,000.00 outstanding. Reload to check persistence. The [partially paid example](http://127.0.0.1:3180/bills?status=PARTIALLY_PAID) starts at this step on a fresh seed.
+4. Choose **Use full balance**, select UPI and confirm. Verify **Paid**, ₹0.00 outstanding and both entries in the payment history. Return to the admission or open the patient’s **Billing** tab.
+5. Search [Billing](http://127.0.0.1:3180/bills) by name, UHID or bill number. Filter by payment status. Admin can [manage rates](http://127.0.0.1:3180/bills/rates) without changing saved charges. Doctor accounts have no billing access.
+
+All amounts are INR, stored in integer paise. The demo supports Cash, Card, UPI and Bank transfer as labels only. Never enter real account or card data. This version has no automatic charges, taxes, discounts, refunds or edits to posted entries.
+
+[Bill and payment history](docs/screenshots/bill.png) · [Mobile bill list](docs/screenshots/billing-mobile.png) · [Rate management](docs/screenshots/rates.png)
 
 ## Verification
 
@@ -88,7 +100,7 @@ npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
-The Playwright suite starts the production build on port 3194. Use a seeded test database with matching local passwords. To isolate the tests, export `DATABASE_URL` and `DIRECT_URL` for a separate database in your test shell and run `npm run db:deploy` and `npm run db:seed` there before testing. Tests create temporary patients and remove only rows tagged with their unique test marker. PostgreSQL sequences may contain gaps. Coverage includes authentication, mobile registration, edits after refresh, four simultaneous registrations, search, pagination, stale edits, HTTP permissions, appointment collisions, consultation completion, concurrent bed allocation and rollback after a failed admission.
+The Playwright suite starts the production build on port 3194. Use a seeded test database with matching local passwords. To isolate the tests, export `DATABASE_URL` and `DIRECT_URL` for a separate database in your test shell and run `npm run db:deploy` and `npm run db:seed` there before testing. Tests create temporary patients and remove only rows tagged with their unique test marker. PostgreSQL sequences may contain gaps. Coverage includes authentication, mobile registration, edits after refresh, four simultaneous registrations, search, pagination, stale edits, HTTP permissions, appointment collisions, consultation completion, concurrent bed allocation rollback after a failed admission, exact payment totals, duplicate request handling, concurrent payments and rate changes.
 
 | Available endpoint | Access |
 | --- | --- |
@@ -111,6 +123,12 @@ The Playwright suite starts the production build on port 3194. Use a seeded test
 | PATCH /api/beds/{id} | Admin updates availability, cleaning or maintenance for an unoccupied bed |
 | GET and POST /api/admissions | Scoped inpatient search. Admin and Reception admit and reserve a bed |
 | GET /api/admissions/{id} | Scoped stay. Doctor responses omit the bill |
+| GET and POST /api/rates | Admin and Reception read rates. Admin creates rates |
+| PATCH /api/rates/{id} | Admin updates price or active status |
+| GET /api/bills | Admin and Reception search by q, patientId, status, page and pageSize |
+| GET /api/bills/{id} | Admin and Reception read charges, payments and totals |
+| POST /api/bills/{id}/items | Admin and Reception add a charge |
+| POST /api/bills/{id}/payments | Admin and Reception record a simulated payment |
 
 ## Architecture and deployment plan
 

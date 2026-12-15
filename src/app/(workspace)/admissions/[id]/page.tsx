@@ -114,6 +114,9 @@ export default async function StayPage({
                 {bill.closedAt ? "Closed" : "Open"} bill
               </h2>
               <p className="mt-2 text-sm text-slate">Bill #{bill.number}</p>
+              <Button asChild className="mt-4 w-full">
+                <Link href={"/bills/" + bill.id + "?from=stay"}>View bill</Link>
+              </Button>
             </section>
           )}
         </aside>

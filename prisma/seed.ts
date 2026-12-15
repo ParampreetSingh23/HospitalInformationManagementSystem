@@ -1,3 +1,4 @@
+import { seedBilling } from "./billing-seed";
 import { seedSchedule } from "./schedule-seed";
 import { seedInpatients } from "./inpatient-seed";
 import "dotenv/config";
@@ -85,11 +86,12 @@ async function seed() {
       }
       await seedSchedule(tx);
       await seedInpatients(tx);
+      await seedBilling(tx);
     },
     { timeout: 30000 },
   );
   console.log(
-    "Seeded staff, fictional patients, doctors, appointments, a consultation and inpatient stays.",
+    "Seeded staff, fictional patients, doctors, appointments, a consultation, inpatient stays and sample bills.",
   );
 }
 seed()

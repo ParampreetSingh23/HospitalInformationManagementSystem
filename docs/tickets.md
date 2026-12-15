@@ -34,9 +34,9 @@ Each module groups related tickets into one handoff. The developer runs the chec
 
 ## M6 • Billing and payments
 
-- [ ] H16 — Add configurable rates and itemised charges. Verify rate changes preserve prior unit prices.
-- [ ] H17 — Record payments with mode, reference and retry protection. Test exact amounts, duplicate submissions and concurrent overpayment.
-- [ ] H18 — Display searchable bills, status, ledger and outstanding totals. Verify the ₹3,000 example from the spec.
+- [x] H16 — Add configurable rates and itemised charges. Verify rate changes preserve prior unit prices.
+- [x] H17 — Record payments with mode, reference and retry protection. Test exact amounts, duplicate submissions and concurrent overpayment.
+- [x] H18 — Display searchable bills, status, ledger and outstanding totals. Verify the ₹3,000 example from the spec.
 
 ## M7 • Discharge
 

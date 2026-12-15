@@ -21,7 +21,7 @@ export default async function WorkspaceLayout({
       <header className="border-b border-line">
         <div className="mx-auto flex min-h-18 max-w-[1344px] flex-wrap items-center justify-between gap-x-2 px-4 py-3 sm:gap-x-5 sm:px-8">
           <Brand />
-          <WorkspaceNav />
+          <WorkspaceNav billing={actor.role !== "DOCTOR"} />
           <span className="ml-auto hidden text-sm text-slate xl:block">
             {actor.name} ·{" "}
             {

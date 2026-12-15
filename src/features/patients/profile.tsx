@@ -9,6 +9,7 @@ import {
   Pencil,
   CalendarPlus,
 } from "lucide-react";
+import { Bills } from "@/features/billing/list";
 import { StayList } from "@/features/admissions/list";
 import { VisitList } from "@/features/scheduling/visits";
 import { Button } from "@/components/ui/button";
@@ -17,10 +18,10 @@ import { PatientAvatar } from "./avatar";
 import { ageOn, displayDate, genderLabels, type PatientProfile } from "./model";
 
 const emptyStates = {
-  Billing: "No bills recorded.",
   Discharges: "No discharges recorded.",
 };
-type Section = "Overview" | "Visits" | "Admissions" | keyof typeof emptyStates;
+type Section =
+  "Overview" | "Visits" | "Admissions" | "Billing" | keyof typeof emptyStates;
 type Props = {
   initial: PatientProfile;
   today: string;
@@ -58,11 +59,13 @@ export function PatientRecord({
   const [patient, setPatient] = useState(initial);
   const [editing, setEditing] = useState(false);
   const [section, setSection] = useState<Section>(
-    search.get("section") === "admissions"
-      ? "Admissions"
-      : search.get("section") === "visits"
-        ? "Visits"
-        : "Overview",
+    canWrite && search.get("section") === "billing"
+      ? "Billing"
+      : search.get("section") === "admissions"
+        ? "Admissions"
+        : search.get("section") === "visits"
+          ? "Visits"
+          : "Overview",
   );
   const [notice, setNotice] = useState(
     search.get("registered") === "1" && canWrite
@@ -191,6 +194,8 @@ export function PatientRecord({
           today={today}
           canWrite={canWrite}
         />
+      ) : section === "Billing" ? (
+        <Bills patientId={patient.id} />
       ) : section === "Admissions" ? (
         <StayList patientId={patient.id} canWrite={canWrite} />
       ) : (
