@@ -40,8 +40,8 @@ Each module groups related tickets into one handoff. The developer runs the chec
 
 ## M7 • Discharge
 
-- [ ] H19 — Save a discharge draft with the final bill visible. Preserve it through payment and enforce scope on clinical fields.
-- [ ] H20 — Block empty and unpaid bills on the server. Finalise once, close the bill, release the bed and show history. Verify stale retries cannot release a reassigned bed.
+- [x] H19 — Save a discharge draft with the final bill visible. Preserve it through payment and enforce scope on clinical fields.
+- [x] H20 — Block empty and unpaid bills on the server. Finalise once, close the bill, release the bed and show history. Verify stale retries cannot release a reassigned bed.
 
 ## M8 • Dashboard and submission
 

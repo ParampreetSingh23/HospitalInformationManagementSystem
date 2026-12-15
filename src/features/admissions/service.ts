@@ -25,6 +25,7 @@ export const bedFields = {
   },
 } as const;
 const stayFields = {
+  discharge: { select: { finalizedAt: true } },
   id: true,
   number: true,
   reason: true,

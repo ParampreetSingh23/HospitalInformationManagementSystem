@@ -30,6 +30,7 @@ export type Bed = {
 };
 export type BedRow = Bed & { admissions: { id: string; number: number }[] };
 export type Stay = {
+  discharge?: { finalizedAt: string | null } | null;
   id: string;
   number: number;
   status: StayStatus;

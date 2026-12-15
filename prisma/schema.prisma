@@ -14,6 +14,8 @@ enum Role {
 }
 
 model User {
+  preparedDischarges    Discharge[]    @relation("PreparedDischarges")
+  finalizedDischarges   Discharge[]    @relation("FinalizedDischarges")
   id                    String         @id @default(cuid())
   name                  String
   email                 String         @unique
@@ -166,6 +168,7 @@ model Bed {
 }
 
 model Admission {
+  discharge      Discharge?
   id             String          @id @default(cuid())
   number         Int             @unique @default(autoincrement())
   patientId      String
@@ -272,4 +275,23 @@ model Payment {
   paidAt       DateTime    @default(now()) @db.Timestamptz(3)
 
   @@unique([billId, requestId])
+}
+
+model Discharge {
+  id            String    @id @default(cuid())
+  admissionId   String    @unique
+  admission     Admission @relation(fields: [admissionId], references: [id], onDelete: Restrict)
+  dischargeAt   DateTime  @db.Timestamptz(3)
+  diagnosis     String    @db.VarChar(500)
+  summary       String    @db.VarChar(3000)
+  advice        String    @db.VarChar(1500)
+  followUp      String    @db.VarChar(500)
+  version       Int       @default(1)
+  preparedById  String
+  preparedBy    User      @relation("PreparedDischarges", fields: [preparedById], references: [id], onDelete: Restrict)
+  finalizedById String?
+  finalizedBy   User?     @relation("FinalizedDischarges", fields: [finalizedById], references: [id], onDelete: Restrict)
+  finalizedAt   DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
 }

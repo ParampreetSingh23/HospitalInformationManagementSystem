@@ -12,14 +12,18 @@ import { BillTotals } from "./ui";
 import { categoryNames, modeNames, money, type Bill } from "./model";
 import { ChargeForm, PaymentForm } from "./forms";
 
-export function Ledger({ id }: { id: string }) {
-  const search = useSearchParams();
-  const query = useQuery({
+export function useBill(id?: string) {
+  return useQuery({
+    enabled: !!id,
     queryKey: ["bills", "detail", id],
     queryFn: async ({ signal }) =>
       (await api<{ data: Bill }>("bills/" + id, { signal })).data,
     staleTime: 0,
   });
+}
+export function Ledger({ id, admin }: { id: string; admin: boolean }) {
+  const search = useSearchParams();
+  const query = useBill(id);
   if (query.isError)
     return (
       <div className="grid justify-items-start gap-3">
@@ -40,8 +44,10 @@ export function Ledger({ id }: { id: string }) {
   const patient = "/patients/" + bill.patientId + "?section=billing";
   const stay = "/admissions/" + bill.admissionId;
   const from = search.get("from");
-  const back =
-    from === "stay"
+  const discharge = admin && from === "discharge";
+  const back = discharge
+    ? stay + "/discharge"
+    : from === "stay"
       ? stay
       : from === "patient"
         ? patient
@@ -54,11 +60,13 @@ export function Ledger({ id }: { id: string }) {
           href={back}
         >
           <ArrowLeft size={16} />
-          {from === "stay"
-            ? "Admission"
-            : from === "patient"
-              ? "Billing history"
-              : "Billing"}
+          {discharge
+            ? "Discharge"
+            : from === "stay"
+              ? "Admission"
+              : from === "patient"
+                ? "Billing history"
+                : "Billing"}
         </Link>
         <Button
           variant="ghost"
@@ -150,7 +158,9 @@ export function Ledger({ id }: { id: string }) {
                 Payment complete. No balance remaining.
               </p>
               <Button asChild>
-                <Link href={stay}>Return to admission</Link>
+                <Link href={discharge ? back : stay}>
+                  {discharge ? "Return to discharge" : "Return to admission"}
+                </Link>
               </Button>
             </div>
           )}

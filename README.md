@@ -2,7 +2,7 @@
 
 A hospital information management demo built for a single fictional facility. Use demo records only. This application is for evaluation and has no clinical use.
 
-**Current milestone · M6** — The local workflow covers authentication, registration, doctor profiles, booking, check-in, completed consultations, admissions, bed allocation, itemised billing and payments. Discharge, reporting and deployment are tracked in the [module tickets](docs/tickets.md).
+**Current milestone · M7** — The local workflow covers authentication, registration, doctor profiles, booking, check-in, completed consultations, admissions, bed allocation, itemised billing, payments and discharge. Dashboard reporting and deployment are tracked in the [module tickets](docs/tickets.md).
 
 [Product specification](docs/spec.md) · [Design system](design.md) · [API and database plan](docs/contracts.md) · [Repository](https://github.com/ParampreetSingh23/HospitalInformationManagementSystem)
 
@@ -90,6 +90,16 @@ All amounts are INR, stored in integer paise. The demo supports Cash, Card, UPI 
 
 [Bill and payment history](docs/screenshots/bill.png) · [Mobile bill list](docs/screenshots/billing-mobile.png) · [Rate management](docs/screenshots/rates.png)
 
+## Discharge and release the bed
+
+1. As Admin, open an [inpatient stay](http://127.0.0.1:3180/admissions) with a partial payment. Choose **Prepare discharge**. Enter a time between admission and now (IST), a fictional diagnosis, summary, advice and follow-up. Choose **Save discharge draft**.
+2. Check that the stay is **Discharge pending**, the bed is still occupied and **Finalise discharge** is disabled. Empty bills require a charge. Unpaid bills show the remaining balance. There is no override.
+3. Choose **Record payment** and settle the balance. Choose **Return to discharge** to review the saved draft and itemised final bill. When another staff member takes the payment, use **Refresh** on the bill panel.
+4. Choose **Finalise discharge** and verify the patient, UHID, stay, bed and total. Confirm once. Open **Bed board** to verify the bed is available, then check **Discharges** on the patient profile. The summary and bill are read-only.
+5. The assigned Doctor can draft or review the clinical summary without access to billing. Reception can see the admission status and collect payment. Only Admin can finalise.
+
+[Blocked discharge](docs/screenshots/discharge-blocked.png) · [Completed discharge](docs/screenshots/discharge-complete.png)
+
 ## Verification
 
 ```sh
@@ -100,7 +110,7 @@ npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
-The Playwright suite starts the production build on port 3194. Use a seeded test database with matching local passwords. To isolate the tests, export `DATABASE_URL` and `DIRECT_URL` for a separate database in your test shell and run `npm run db:deploy` and `npm run db:seed` there before testing. Tests create temporary patients and remove only rows tagged with their unique test marker. PostgreSQL sequences may contain gaps. Coverage includes authentication, mobile registration, edits after refresh, four simultaneous registrations, search, pagination, stale edits, HTTP permissions, appointment collisions, consultation completion, concurrent bed allocation rollback after a failed admission, exact payment totals, duplicate request handling, concurrent payments and rate changes.
+The Playwright suite starts the production build on port 3194. Use a seeded test database with matching local passwords. To isolate the tests, export `DATABASE_URL` and `DIRECT_URL` for a separate database in your test shell and run `npm run db:deploy` and `npm run db:seed` there before testing. Tests create temporary patients and remove only rows tagged with their unique test marker. PostgreSQL sequences may contain gaps. Coverage includes authentication, mobile registration, edits after refresh, four simultaneous registrations, search, pagination, stale edits, HTTP permissions, appointment collisions, consultation completion, concurrent bed allocation rollback after a failed admission, exact payment totals, duplicate request handling, concurrent payments, rate changes, discharge permissions, balance checks, finalisation races and bed reuse.
 
 | Available endpoint | Access |
 | --- | --- |
@@ -129,6 +139,8 @@ The Playwright suite starts the production build on port 3194. Use a seeded test
 | GET /api/bills/{id} | Admin and Reception read charges, payments and totals |
 | POST /api/bills/{id}/items | Admin and Reception add a charge |
 | POST /api/bills/{id}/payments | Admin and Reception record a simulated payment |
+| GET and PUT /api/admissions/{id}/discharge | Admin or assigned Doctor reads the summary or saves a draft |
+| POST /api/admissions/{id}/discharge/finalize | Admin confirms a paid stay and releases its bed |
 
 ## Architecture and deployment plan
 

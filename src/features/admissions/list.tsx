@@ -20,15 +20,23 @@ export function StayList({
   patientId,
   canWrite,
   wards = [],
+  discharges = false,
+  clinicalAccess = false,
 }: {
   patientId?: string;
   canWrite: boolean;
   wards?: Ward[];
+  discharges?: boolean;
+  clinicalAccess?: boolean;
 }) {
   const query = useSearchParams();
   const [historyPage, setHistoryPage] = useState(1);
   const filters = patientId
-    ? new URLSearchParams({ patientId, page: String(historyPage) })
+    ? new URLSearchParams({
+        patientId,
+        page: String(historyPage),
+        ...(discharges ? { status: "DISCHARGED" } : {}),
+      })
     : new URLSearchParams(query);
   const page = Number(filters.get("page") || 1);
   const params = filters.toString();
@@ -55,7 +63,9 @@ export function StayList({
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         {patientId ? (
-          <h2 className="text-xl font-medium">Admission history</h2>
+          <h2 className="text-xl font-medium">
+            {discharges ? "Discharge history" : "Admission history"}
+          </h2>
         ) : (
           <div>
             <h1 className="text-[32px] font-medium tracking-tight">{title}</h1>
@@ -66,7 +76,7 @@ export function StayList({
             </p>
           </div>
         )}
-        {canWrite && (
+        {canWrite && !discharges && (
           <div className="flex flex-wrap gap-2">
             {!patientId && (
               <Button asChild variant="outline">
@@ -160,9 +170,11 @@ export function StayList({
           </div>
           {!data.length ? (
             <p className="px-5 py-12 text-center text-slate">
-              {patientId
-                ? "No admissions recorded."
-                : "No stays match these filters."}
+              {discharges
+                ? "No discharges recorded."
+                : patientId
+                  ? "No admissions recorded."
+                  : "No stays match these filters."}
             </p>
           ) : (
             <ul className="divide-y divide-line">
@@ -172,7 +184,15 @@ export function StayList({
                     href={
                       "/admissions/" +
                       s.id +
-                      (patientId ? "?from=patient" : params ? "?" + params : "")
+                      (discharges
+                        ? clinicalAccess
+                          ? "/discharge"
+                          : "?from=discharges"
+                        : patientId
+                          ? "?from=patient"
+                          : params
+                            ? "?" + params
+                            : "")
                     }
                     className="grid items-center gap-4 p-5 wrap-anywhere hover:bg-surface sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1fr_auto]"
                   >
@@ -201,7 +221,11 @@ export function StayList({
                     </div>
                     <div>
                       {patientId ? (
-                        s.reason
+                        discharges && s.discharge?.finalizedAt ? (
+                          "Finalised " + stayTime(s.discharge.finalizedAt)
+                        ) : (
+                          s.reason
+                        )
                       ) : (
                         <>
                           <span className="font-medium">IP-{s.number}</span>

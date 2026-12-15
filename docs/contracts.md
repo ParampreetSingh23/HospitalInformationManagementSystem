@@ -1,6 +1,6 @@
 # API and persistence contracts
 
-**Status** — Implemented through M6. Discharge and dashboard APIs remain planned in the [tickets](tickets.md). The [product specification](spec.md) defines role permissions, defaults and the acceptance scenario.
+**Status** — Implemented through M7. Dashboard APIs remain planned in the [tickets](tickets.md). The [product specification](spec.md) defines role permissions, defaults and the acceptance scenario.
 
 ## Boundaries
 
@@ -176,3 +176,26 @@ Admin and Reception have access to bills and active rates. Only Admin can see in
 Use a fresh UUID for each intended entry. Reuse the same UUID for a retry of the same entry. On an open bill, the first write returns 201. A matching retry by the same staff account returns the original entry with 200. A changed amount, quantity, rate, mode, reference or staff account for the same key returns 409 REQUEST_CONFLICT. Keys are scoped to the bill and entry type.
 
 The PostgreSQL BillSummary view aggregates item and payment rows separately. Total equals subtotal and outstanding equals total less payments. Transactions lock the bill row before checking the balance and inserting a line. Invalid input returns 422. Empty bills, overpayments and closed bills return 409 with EMPTY_BILL, OVERPAYMENT or STAY_CLOSED. Use the SQL migrations to provision the view and database constraints.
+
+## M7 · Discharge
+
+`GET /api/admissions/{id}/discharge` returns the stay and a nullable discharge record for Admin and the assigned Doctor. Only Admin receives the bill ID here. Reception uses the admission status and billing endpoints without access to the clinical narrative. Out-of-scope stays return 404. A forbidden role receives 403.
+
+`PUT /api/admissions/{id}/discharge` saves a draft and changes the admission to DISCHARGE_PENDING. Send version 0 for a new draft, then use the version returned by the last read or save when editing. The server checks the admission timestamp and current time. Required text is trimmed and limited to 500 characters for diagnosis, 3,000 for summary, 1,500 for advice and 500 for followUp.
+
+```json
+{
+  "version": 0,
+  "dischargeAt": "2026-12-15T12:30:00+05:30",
+  "diagnosis": "Fictional observation visit",
+  "summary": "Demo stay completed.",
+  "advice": "Demo instructions recorded.",
+  "followUp": "Demo review next week."
+}
+```
+
+Replace the sample timestamp with one within the stay. A successful save returns the draft with the incremented version, staff name and update time. A draft retains its occupied bed and open bill.
+
+`POST /api/admissions/{id}/discharge/finalize` requires Admin and the reviewed version and total, for example `{"version":1,"totalPaise":300000}`. The server locks the stay and bill and checks the stored draft and current ledger. The submitted total only detects stale confirmation. A successful request returns the final record with the timestamp and author. Closing the bill, marking the admission discharged, finalising the summary and returning the bed to AVAILABLE commit together.
+
+Invalid fields and times return 422. Conflicts return 409 with DRAFT_REQUIRED, DRAFT_CHANGED, EMPTY_BILL, BALANCE_DUE, BILL_CHANGED, BILL_UNAVAILABLE, BED_CONFLICT or STAY_CLOSED. A stale retry stops at the locked discharged stay before attempting any bed change.

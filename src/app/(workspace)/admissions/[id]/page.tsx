@@ -25,9 +25,11 @@ export default async function StayPage({
   }
   const profile = "/patients/" + patient.id + "?section=admissions";
   const back =
-    search.from === "patient"
-      ? profile
-      : "/admissions" + (filters.size ? "?" + filters : "");
+    search.from === "discharges"
+      ? "/patients/" + patient.id + "?section=discharges"
+      : search.from === "patient"
+        ? profile
+        : "/admissions" + (filters.size ? "?" + filters : "");
   return (
     <div className="mx-auto grid max-w-5xl gap-5 wrap-anywhere">
       <Link
@@ -35,7 +37,11 @@ export default async function StayPage({
         href={back}
       >
         <ArrowLeft size={16} />
-        {search.from === "patient" ? "Admission history" : "Inpatients"}
+        {search.from === "discharges"
+          ? "Discharge history"
+          : search.from === "patient"
+            ? "Admission history"
+            : "Inpatients"}
       </Link>
       {search.created === "1" && stay.status === "ADMITTED" && (
         <Notice message="Patient admitted. Bed allocated and bill opened." />
@@ -69,9 +75,11 @@ export default async function StayPage({
             ))}
           </dl>
           <div className="flex flex-wrap gap-2 border-t border-line p-5">
-            <Button asChild variant="outline">
-              <Link href={profile}>Patient history</Link>
-            </Button>
+            {(actor.role !== "DOCTOR" || stay.status !== "DISCHARGED") && (
+              <Button asChild variant="outline">
+                <Link href={profile}>Patient history</Link>
+              </Button>
+            )}
             {actor.role === "ADMIN" && stay.consultation && (
               <Button asChild variant="outline">
                 <Link
@@ -88,6 +96,26 @@ export default async function StayPage({
           </div>
         </section>
         <aside className="grid min-w-0 gap-5">
+          {actor.role !== "RECEPTION" && (
+            <Button asChild>
+              <Link href={"/admissions/" + stay.id + "/discharge"}>
+                {stay.status === "DISCHARGED"
+                  ? "View discharge summary"
+                  : stay.status === "DISCHARGE_PENDING"
+                    ? "Review discharge"
+                    : "Prepare discharge"}
+              </Link>
+            </Button>
+          )}
+          {stay.discharge?.finalizedAt && (
+            <Notice
+              message={
+                "Discharge finalised on " +
+                stayTime(stay.discharge.finalizedAt.toISOString()) +
+                "."
+              }
+            />
+          )}
           <section className="grid gap-3 rounded-2xl border border-line p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-lg font-medium">
@@ -114,7 +142,7 @@ export default async function StayPage({
                 {bill.closedAt ? "Closed" : "Open"} bill
               </h2>
               <p className="mt-2 text-sm text-slate">Bill #{bill.number}</p>
-              <Button asChild className="mt-4 w-full">
+              <Button asChild variant="outline" className="mt-4 w-full">
                 <Link href={"/bills/" + bill.id + "?from=stay"}>View bill</Link>
               </Button>
             </section>

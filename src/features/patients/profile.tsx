@@ -2,13 +2,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  FileText,
-  Pencil,
-  CalendarPlus,
-} from "lucide-react";
+import { ArrowLeft, CheckCircle2, Pencil, CalendarPlus } from "lucide-react";
 import { Bills } from "@/features/billing/list";
 import { StayList } from "@/features/admissions/list";
 import { VisitList } from "@/features/scheduling/visits";
@@ -17,11 +11,7 @@ import { PatientForm } from "./form";
 import { PatientAvatar } from "./avatar";
 import { ageOn, displayDate, genderLabels, type PatientProfile } from "./model";
 
-const emptyStates = {
-  Discharges: "No discharges recorded.",
-};
-type Section =
-  "Overview" | "Visits" | "Admissions" | "Billing" | keyof typeof emptyStates;
+type Section = "Overview" | "Visits" | "Admissions" | "Billing" | "Discharges";
 type Props = {
   initial: PatientProfile;
   today: string;
@@ -59,13 +49,15 @@ export function PatientRecord({
   const [patient, setPatient] = useState(initial);
   const [editing, setEditing] = useState(false);
   const [section, setSection] = useState<Section>(
-    canWrite && search.get("section") === "billing"
-      ? "Billing"
-      : search.get("section") === "admissions"
-        ? "Admissions"
-        : search.get("section") === "visits"
-          ? "Visits"
-          : "Overview",
+    search.get("section") === "discharges"
+      ? "Discharges"
+      : canWrite && search.get("section") === "billing"
+        ? "Billing"
+        : search.get("section") === "admissions"
+          ? "Admissions"
+          : search.get("section") === "visits"
+            ? "Visits"
+            : "Overview",
   );
   const [notice, setNotice] = useState(
     search.get("registered") === "1" && canWrite
@@ -199,11 +191,13 @@ export function PatientRecord({
       ) : section === "Admissions" ? (
         <StayList patientId={patient.id} canWrite={canWrite} />
       ) : (
-        <section className="grid justify-items-center gap-3 rounded-2xl border border-line px-5 py-14 text-center">
-          <FileText size={24} className="text-slate" />
-          <h2 className="text-lg font-medium">{section}</h2>
-          <p className="text-sm text-slate">{emptyStates[section]}</p>
-        </section>
+        <StayList
+          key="discharges"
+          patientId={patient.id}
+          canWrite={canWrite}
+          discharges
+          clinicalAccess={clinicalAccess}
+        />
       )}
     </>
   );
