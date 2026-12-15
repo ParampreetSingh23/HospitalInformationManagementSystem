@@ -2,7 +2,7 @@
 
 A hospital information management demo built for a single fictional facility. Use demo records only. This application is for evaluation and has no clinical use.
 
-**Current milestone · M3** — Staff authentication, patient records, doctor profiles and outpatient scheduling run locally. Consultation, inpatient care, billing, discharge and deployment are tracked in the [module tickets](docs/tickets.md).
+**Current milestone · M4** — The local workflow covers authentication, registration, doctor profiles, booking, check-in and completed consultations. Inpatient care, billing, discharge and deployment are tracked in the [module tickets](docs/tickets.md).
 
 [Product specification](docs/spec.md) · [Design system](design.md) · [API and database plan](docs/contracts.md) · [Repository](https://github.com/ParampreetSingh23/HospitalInformationManagementSystem)
 
@@ -55,9 +55,18 @@ Open [the local workspace](http://127.0.0.1:3180). Sign in with a role from the 
 1. As Admin, open [Doctors](http://127.0.0.1:3180/doctors) to manage profiles and weekly hours. Adding a profile does not provision login credentials. The seeded Doctor account belongs to Dr. Meera Rao.
 2. As Admin or Reception, select **Book appointment** on the patient profile. Select a department, doctor, future time and reason for the visit. Dr. Rao has all-day availability for demonstration. Each slot lasts 30 minutes.
 3. In [Appointments](http://127.0.0.1:3180/appointments), choose **Confirm**, then **Check in**. Check-in is available on the appointment date in India. The seeded queue includes a checked-in visit on the seed date for after-hours review.
-4. Try cancelling a different booked or confirmed visit. Its history remains in the patient profile, and a future slot becomes bookable again. Visit completion will be part of the consultation module.
+4. Try cancelling a different booked or confirmed visit. Its history remains in the patient profile, and a future slot becomes bookable again.
 
 [Booking screenshot](docs/screenshots/booking.png) · [Queue screenshot](docs/screenshots/appointments.png)
+
+## Complete a consultation
+
+1. Sign in as Admin or the assigned Doctor. Open a checked-in appointment from the queue or the patient's **Visits** tab. The seed includes a [checked-in visit](http://127.0.0.1:3180/appointments/demo-visit-2/consultation) and a separate [completed example](http://127.0.0.1:3180/appointments/demo-completed-visit/consultation).
+2. Choose **Start consultation** from the list. Enter fictional symptoms, diagnosis, visit notes and advice. Add prescription rows if needed. Each row needs medicine, dose, frequency and duration.
+3. Choose **Complete visit**. Verify the patient and UHID before selecting **Save and complete**. The summary is read-only. Unsaved drafts are held only in the current form.
+4. Reload and open **Patient history** to verify the completed record. Reception sees the visit status and scheduling data. Only Admin and the assigned Doctor can open the clinical summary.
+
+[Consultation form](docs/screenshots/consultation.png) · [Completed summary](docs/screenshots/consultation-summary.png)
 
 ## Verification
 
@@ -86,6 +95,7 @@ The Playwright suite starts the production build on port 3194. Use a seeded test
 | GET /api/doctors/{id}/slots?date=YYYY-MM-DD | Open slots on the specified IST date |
 | GET and POST /api/appointments | Scoped queue, Admin and Reception booking |
 | GET and PATCH /api/appointments/{id} | Scoped visit, Admin and Reception status changes |
+| GET and POST /api/appointments/{id}/consultation | Read a completed summary or complete a checked-in visit as Admin or assigned Doctor |
 
 ## Architecture and deployment plan
 

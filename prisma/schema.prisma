@@ -14,16 +14,17 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         Role
-  active       Boolean  @default(true)
-  doctorId     String?  @unique
-  doctor       Doctor?  @relation(fields: [doctorId], references: [id], onDelete: Restrict)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  id                    String         @id @default(cuid())
+  name                  String
+  email                 String         @unique
+  passwordHash          String
+  role                  Role
+  active                Boolean        @default(true)
+  doctorId              String?        @unique
+  doctor                Doctor?        @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  recordedConsultations Consultation[]
+  createdAt             DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime       @updatedAt @db.Timestamptz(3)
 }
 
 model Doctor {
@@ -85,19 +86,47 @@ enum AppointmentStatus {
 }
 
 model Appointment {
-  id         String            @id @default(cuid())
-  patientId  String
-  patient    Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  doctorId   String
-  doctor     Doctor            @relation(fields: [doctorId], references: [id], onDelete: Restrict)
-  department String            @db.VarChar(100)
-  startsAt   DateTime          @db.Timestamptz(3)
-  reason     String            @db.VarChar(500)
-  status     AppointmentStatus @default(BOOKED)
-  createdAt  DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime          @updatedAt @db.Timestamptz(3)
+  id           String            @id @default(cuid())
+  patientId    String
+  patient      Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId     String
+  doctor       Doctor            @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  department   String            @db.VarChar(100)
+  startsAt     DateTime          @db.Timestamptz(3)
+  reason       String            @db.VarChar(500)
+  status       AppointmentStatus @default(BOOKED)
+  consultation Consultation?
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @db.Timestamptz(3)
 
   @@index([patientId, startsAt])
   @@index([startsAt, status])
   @@index([doctorId, startsAt])
+}
+
+model Consultation {
+  id            String             @id @default(cuid())
+  appointmentId String             @unique
+  appointment   Appointment        @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  recordedById  String
+  recordedBy    User               @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  symptoms      String             @db.VarChar(2000)
+  diagnosis     String             @db.VarChar(1000)
+  notes         String             @db.VarChar(4000)
+  advice        String             @db.VarChar(2000)
+  prescription  PrescriptionItem[]
+  completedAt   DateTime           @default(now()) @db.Timestamptz(3)
+}
+
+model PrescriptionItem {
+  id             String       @id @default(cuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  position       Int
+  medicine       String       @db.VarChar(150)
+  dose           String       @db.VarChar(100)
+  frequency      String       @db.VarChar(100)
+  duration       String       @db.VarChar(100)
+
+  @@unique([consultationId, position])
 }

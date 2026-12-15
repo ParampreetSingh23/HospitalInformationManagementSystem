@@ -21,7 +21,12 @@ const emptyStates = {
   Discharges: "No discharges recorded.",
 };
 type Section = "Overview" | "Visits" | keyof typeof emptyStates;
-type Props = { initial: PatientProfile; today: string; canWrite: boolean };
+type Props = {
+  initial: PatientProfile;
+  today: string;
+  canWrite: boolean;
+  clinicalAccess: boolean;
+};
 function Details({
   title,
   fields,
@@ -43,11 +48,18 @@ function Details({
     </section>
   );
 }
-export function PatientRecord({ initial, today, canWrite }: Props) {
+export function PatientRecord({
+  initial,
+  today,
+  canWrite,
+  clinicalAccess,
+}: Props) {
   const search = useSearchParams();
   const [patient, setPatient] = useState(initial);
   const [editing, setEditing] = useState(false);
-  const [section, setSection] = useState<Section>("Overview");
+  const [section, setSection] = useState<Section>(
+    search.get("section") === "visits" ? "Visits" : "Overview",
+  );
   const [notice, setNotice] = useState(
     search.get("registered") === "1" && canWrite
       ? "Patient registered. UHID " + initial.uhid
@@ -55,6 +67,7 @@ export function PatientRecord({ initial, today, canWrite }: Props) {
   );
   const filters = new URLSearchParams(search);
   filters.delete("registered");
+  filters.delete("section");
   const suffix = filters.size ? "?" + filters : "";
   useEffect(() => {
     if (search.has("registered"))
@@ -169,6 +182,7 @@ export function PatientRecord({ initial, today, canWrite }: Props) {
         </div>
       ) : section === "Visits" ? (
         <VisitList
+          clinicalAccess={clinicalAccess}
           filters={{ patientId: patient.id }}
           today={today}
           canWrite={canWrite}

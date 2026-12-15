@@ -84,7 +84,7 @@ async function seed() {
     await seedSchedule(tx);
   });
   console.log(
-    "Seeded staff, fictional patients, doctors and example appointments.",
+    "Seeded staff, fictional patients, doctors, appointments and a completed consultation.",
   );
 }
 seed()

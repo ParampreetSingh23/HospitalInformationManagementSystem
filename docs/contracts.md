@@ -111,3 +111,32 @@ Use India time for the calendar date. Database sessions use UTC. Date-time respo
 **Queue.** `GET /api/appointments` accepts date, doctorId, status, q (patient name or UHID), page and pageSize. The default date is today in India. Supplying patientId without a date returns that patient's visit history across dates. Results are paginated with 15 rows by default.
 
 **Status.** Send `{"status":"CONFIRMED"}` to `PATCH /api/appointments/{id}` for a booked visit, then CHECKED_IN on the visit date. CANCELLED is valid from BOOKED or CONFIRMED. Invalid transitions return 409. The API rejects direct changes to COMPLETED. Doctors cannot use PATCH.
+
+## Consultation endpoints delivered in M4
+
+Both methods on `/api/appointments/{id}/consultation` require Admin or the Doctor assigned to that appointment. Reception receives 403. A different Doctor receives 404. The URL uses the appointment ID. The server derives the patient, doctor and recording staff account from database relationships and the authenticated session.
+
+**POST** requires a checked-in appointment. Send the four required text fields and optionally an ordered array of up to 30 complete prescription items. The following values are fictional placeholders for testing.
+
+```json
+{
+  "symptoms": "Example symptom history",
+  "diagnosis": "Fictional assessment",
+  "notes": "Reviewed the demo record.",
+  "advice": "Follow-up noted for the sample case.",
+  "prescription": [
+    {
+      "medicine": "Sample tablet A",
+      "dose": "Demo dose",
+      "frequency": "Demo schedule",
+      "duration": "Sample course"
+    }
+  ]
+}
+```
+
+A successful POST returns 201 with the persisted consultation. A conditional update changes CHECKED_IN to COMPLETED in the same transaction as the consultation and prescription inserts. PostgreSQL also enforces a unique consultation per appointment and an ordered position per prescription item. Duplicate submissions return 409 VISIT_COMPLETED. Other ineligible states return 409 NOT_CHECKED_IN. Invalid payloads return 422.
+
+**GET** returns 200 and the saved clinical fields, ordered prescription, record ID, appointmentId, completedAt and recordedBy.name. Missing or inaccessible consultations return 404. There is no edit or delete operation for completed records.
+
+The separate appointment detail endpoint returns a limited `admissionSource` object for Admin and Reception on a completed visit. It contains consultationId, patientId, doctorId and department. The admission module can use those identifiers without exposing clinical notes or prescriptions.

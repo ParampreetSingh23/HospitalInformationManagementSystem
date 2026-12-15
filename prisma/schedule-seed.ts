@@ -1,5 +1,5 @@
 import type { Prisma } from "../src/generated/prisma/client";
-import { dateIST, dayStart } from "../src/features/scheduling/model";
+import { dateIST, dayStart, shiftDay } from "../src/features/scheduling/model";
 
 const directory = [
   [
@@ -86,4 +86,47 @@ export async function seedSchedule(tx: Prisma.TransactionClient) {
       ],
     });
   }
+  // A historical example leaves the checked-in visit available for reviewers.
+  const author = await tx.user.findUniqueOrThrow({
+    where: { doctorId: "demo-general-medicine" },
+    select: { id: true },
+  });
+  const startsAt = new Date(shiftDay(today, -1) + "T10:00:00+05:30");
+  await tx.appointment.upsert({
+    where: { id: "demo-completed-visit" },
+    update: {},
+    create: {
+      id: "demo-completed-visit",
+      patientId: "demo-patient-5",
+      doctorId: "demo-general-medicine",
+      department: "General Medicine",
+      startsAt,
+      status: "COMPLETED",
+      reason: "Review of a fictional case",
+      createdAt: new Date(startsAt.getTime() - 3600000),
+      consultation: {
+        create: {
+          recordedById: author.id,
+          completedAt: new Date(startsAt.getTime() + 1200000),
+          symptoms: "Intermittent tiredness reported during the demo visit.",
+          diagnosis: "Fatigue (fictional example)",
+          notes:
+            "Reviewed the symptom timeline and sample history with the patient.",
+          advice:
+            "Return for the scheduled review. This record is for demonstration only.",
+          prescription: {
+            create: [
+              {
+                position: 0,
+                medicine: "Sample tablet A",
+                dose: "Demo dose",
+                frequency: "Demo schedule",
+                duration: "Sample course",
+              },
+            ],
+          },
+        },
+      },
+    },
+  });
 }

@@ -23,8 +23,8 @@ Each module groups related tickets into one handoff. The developer runs the chec
 
 ## M4 • Consultation
 
-- [ ] H11 — Open a checked-in appointment. Validate symptoms, diagnosis, notes, advice and repeatable prescription rows.
-- [ ] H12 — Save and complete atomically. Verify duplicate submissions, denied access and patient history. Carry patient and doctor into admission.
+- [x] H11 — Open a checked-in appointment. Validate symptoms, diagnosis, notes, advice and repeatable prescription rows.
+- [x] H12 — Save and complete atomically. Verify duplicate submissions, denied access and patient history. Carry patient and doctor into admission.
 
 ## M5 • Inpatients and beds
 

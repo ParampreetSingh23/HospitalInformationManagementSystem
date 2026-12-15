@@ -9,13 +9,26 @@ import {
   visitScope,
 } from "@/features/scheduling/service";
 
-export const GET = privateRoute<{ id: string }>(
-  async (actor, _, { id }) =>
-    (await db.appointment.findFirst({
-      where: { id, ...visitScope(actor) },
-      select: visitFields,
-    })) ?? missingVisit(),
-);
+export const GET = privateRoute<{ id: string }>(async (actor, _, { id }) => {
+  const row = await db.appointment.findFirst({
+    where: { id, ...visitScope(actor) },
+    select: { ...visitFields, consultation: { select: { id: true } } },
+  });
+  if (!row) return missingVisit();
+  const { consultation, ...visit } = row;
+  // Admission staff only need identifiers from the completed visit.
+  if (actor.role === "DOCTOR" || !consultation || visit.status !== "COMPLETED")
+    return visit;
+  return {
+    ...visit,
+    admissionSource: {
+      consultationId: consultation.id,
+      patientId: visit.patient.id,
+      doctorId: visit.doctor.id,
+      department: visit.department,
+    },
+  };
+});
 
 const requestChange = z.strictObject({
   status: z.enum(["CONFIRMED", "CHECKED_IN", "CANCELLED"]),

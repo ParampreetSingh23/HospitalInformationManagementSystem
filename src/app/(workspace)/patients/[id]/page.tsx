@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/access";
+import { canConsult } from "@/features/consultations/service";
 import { findPatient } from "@/features/patients/service";
 import { PatientRecord } from "@/features/patients/profile";
 import { todayIST } from "@/features/patients/model";
@@ -13,6 +14,7 @@ export default async function ProfilePage({
   if (!patient) notFound();
   return (
     <PatientRecord
+      clinicalAccess={canConsult(actor)}
       key={patient.id + patient.updatedAt}
       initial={patient}
       today={todayIST()}

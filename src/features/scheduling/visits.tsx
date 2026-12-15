@@ -33,7 +33,7 @@ type Filters = {
   doctorId?: string;
   q?: string;
 };
-type Common = { today: string; canWrite: boolean };
+type Common = { today: string; canWrite: boolean; clinicalAccess: boolean };
 const titles: Record<Transition, string> = {
   CONFIRMED: "Confirm",
   CHECKED_IN: "Check in",
@@ -57,6 +57,7 @@ export function VisitList({
   filters,
   today,
   canWrite,
+  clinicalAccess,
   booked,
 }: { filters: Filters; booked?: string } & Common) {
   const [page, setPage] = useState(1);
@@ -156,6 +157,9 @@ export function VisitList({
               {data.map((v) => {
                 const visitDay = dateIST(v.startsAt);
                 const actions = canWrite ? transitions[v.status] : [];
+                const showConsultation =
+                  clinicalAccess &&
+                  (v.status === "CHECKED_IN" || v.status === "COMPLETED");
                 return (
                   <li
                     key={v.id}
@@ -230,12 +234,36 @@ export function VisitList({
                           </Button>
                         );
                       })}
-                      {!actions.length && !isHistory && (
-                        <Button asChild variant="outline" className="px-4 py-2">
-                          <Link href={"/patients/" + v.patient.id}>
-                            View patient
+                      {showConsultation ? (
+                        <Button
+                          asChild
+                          variant={
+                            v.status === "CHECKED_IN" ? "default" : "outline"
+                          }
+                          className="px-4 py-2"
+                        >
+                          <Link
+                            href={"/appointments/" + v.id + "/consultation"}
+                            prefetch={false}
+                          >
+                            {v.status === "CHECKED_IN"
+                              ? "Start consultation"
+                              : "View consultation"}
                           </Link>
                         </Button>
+                      ) : (
+                        !actions.length &&
+                        !isHistory && (
+                          <Button
+                            asChild
+                            variant="outline"
+                            className="px-4 py-2"
+                          >
+                            <Link href={"/patients/" + v.patient.id}>
+                              View patient
+                            </Link>
+                          </Button>
+                        )
                       )}
                     </div>
                   </li>
@@ -272,6 +300,7 @@ export function OpdQueue({
   doctors,
   today,
   canWrite,
+  clinicalAccess,
 }: { doctors: Visit["doctor"][] } & Common) {
   const search = useSearchParams();
   const parsed = serviceDate.safeParse(search.get("date"));
@@ -396,6 +425,7 @@ export function OpdQueue({
         )}
       </div>
       <VisitList
+        clinicalAccess={clinicalAccess}
         key={search.toString()}
         filters={filters}
         today={today}
